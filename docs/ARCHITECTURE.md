@@ -142,7 +142,9 @@ spawn point (Parliament Hill, Rideau Centre, uOttawa, Château Laurier). Score =
 and camera shake on hits; ultimates get a short camera push-in.
 
 ## Visual direction
-Vibrant stylised fighters over the realistic city: strong rim light, saturated signature aura colours,
+**Anime-style fighters** (cel/toon shading from `fighters/core/toon.gdshader`, rim light, outlines,
+saturated signature aura colours) over the **realistic Ottawa background**, kept as it is but tuned to
+sit with the characters, in **Christmas time with snow** (`snowy_day`, `christmas_eve` looks). VFX:
 additive glows, particles, trails, shockwave distortions, big bloom. Use the `cinematic` feed profile
 (or a new `brawl` profile with more vibrance/glow) for the session camera. Must hold 60 fps on an
 RTX 4070 Laptop with 2 players + 6 NPCs + effects; budget each ability's VFX ≤ 1 ms GPU.
@@ -150,9 +152,11 @@ RTX 4070 Laptop with 2 players + 6 NPCs + effects; budget each ability's VFX ≤
 ## Models and animation
 One shared **humanoid skeleton** (Godot `SkeletonProfileHumanoid`) so every character reuses the same
 animation library (idle, run, jump, fall, dash, hit, KO, 3 attack anims + per-character extras).
-Non-human characters (log, reindeer, snowman) are rigged as bipeds. Sources must be declarable
-(CC0 / own / Mixamo with licence / AI-generated, see docs/ASSETS_DECLARATION.md). Real people are shown
-as **stylised caricatures**, not photoreal likenesses.
+Non-human characters (log, reindeer, snowman) are rigged as bipeds. Suggested pipeline for anime
+humans: VRoid Studio (free, anime humanoid, export VRM/glTF) → Blender for costume/props → glTF into
+`roster/<id>/`; animations from Mixamo retargeted to the shared humanoid skeleton. Sources must be
+declarable (own / VRoid / Mixamo / CC0 / AI-generated, see docs/ASSETS_DECLARATION.md). Real people are
+shown as **stylised anime caricatures**, not photoreal likenesses.
 
 ## Git workflow
 - Branch per task: `<name>/<task-id>-short-name` (e.g. `luis/T1.2-hud`); PR into `main`; keep PRs small.

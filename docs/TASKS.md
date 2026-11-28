@@ -4,18 +4,16 @@ Two people, each with Claude: **A = Luis**, **B = teammate**. Each task lists th
 inside them so merges don't conflict. Contracts live in `docs/ARCHITECTURE.md`, designs in
 `docs/ROSTER.md`. Mark a task done by ticking it here in your PR.
 
-## Decisions to make first (before coding)
-1. **Jam rule: "cannot be a continuation of an old project"** — the Ottawa city generator, physics kit,
-   camera feed and assets in this repo were built before the jam (Nov 25–28, 2026). If the jam started
-   later, ask the organisers whether reusing them is allowed; in any case they must be declared as
-   non-original pre-jam work in `docs/ASSETS_DECLARATION.md` (already listed there).
+## Decisions (resolved)
+1. Reusing the Riven base is **approved by the organisers**; it stays listed as pre-jam work in
+   `docs/ASSETS_DECLARATION.md`.
 2. **AI declaration** — code written with Claude and any AI-generated model/texture/sound must be declared.
    Keep `docs/ASSETS_DECLARATION.md` updated in every PR.
-3. **Characters owned by others** — Spider-Man, the Grinch, Rudolph, Frosty: keep the names (risk of
-   takedown when published) or use the parody names in `docs/ROSTER.md`. Real people: satirical, stylised
-   caricatures only.
-4. **Build target** — Windows .zip (Forward+ can't run in the browser build). Repo must be visible to the
-   judges at submission (it is private now).
+3. **Characters owned by others** — Spider-Man, the Grinch, Rudolph, Frosty: names still open (parody
+   names in `docs/ROSTER.md`). Real people: satirical, stylised caricatures only.
+4. **Build target** — Windows .exe in a .zip. Repo made visible to judges at submission time.
+5. **Look** — characters in **anime style** (toon/cel shading, rim light, outlines); the Ottawa background
+   stays realistic, adjusted to sit well with anime characters, in **Christmas time with snow**.
 
 ## Definition of done (every task)
 Runs without script errors (`bash tools/godot.sh run ...`), meets its acceptance test, 60 fps budget
@@ -46,8 +44,10 @@ holds (`--bench`), assets declared, PR merged into `main`.
   wheel zoom, V first/third person, ultimate push-in. *Accept:* never clips through buildings.
 - [ ] **T1.3 (B) HUD** — `ui/hud.*`: hp/percent, 3 ability icons with cooldown sweeps, KO feed,
   scoreboard on Tab, join code display for host. Reads `Fighter.get_telemetry()`.
-- [ ] **T1.4 (A) Humanoid rig + animation library** — shared skeleton, retargeted animations (idle, run,
-  jump, fall, dash, hit, KO, attack1-3), AnimationTree on Fighter driven by state. Declare sources.
+- [ ] **T1.4 (A) Humanoid rig + animation library + anime shading** — shared skeleton, retargeted
+  animations (idle, run, jump, fall, dash, hit, KO, attack1-3), AnimationTree on Fighter driven by state;
+  `fighters/core/toon.gdshader` (cel shading, rim light) + outline pass usable by every character model.
+  Declare sources.
 - [ ] **T1.5 (B) First two real fighters** — `roster/santa/` and `roster/tungtung/` complete (model,
   portrait, 3 abilities + VFX + sfx per ROSTER.md). *Accept:* Santa vs Tung Tung 1v1 is fun.
 
@@ -55,13 +55,13 @@ holds (`--bench`), assets declared, PR merged into `main`.
 - [ ] **T2.1 (A) Roster part A** — `roster/grinch`, `roster/rudolph`, `roster/frosty`, `roster/spiderman`
   (incl. web-swing), `roster/carney`.
 - [ ] **T2.2 (B) Roster part B** — `roster/cena`, `roster/trump`, `roster/kim`, `roster/jensen`.
-- [ ] **T2.3 (A) NPCs** — `npc/`: AIController (wander on sidewalks/roofs, detect, fight with abilities,
-  flee at low hp), NPC spawner (host only, ~6 NPCs), Carney patrols Parliament Hill. *Accept:* two NPCs
-  meeting in the street fight visibly; players can join in.
-- [ ] **T2.4 (B) Christmas Ottawa** — `world/christmas/` + `looks/`: snow on ground/roofs (global `snow`
-  uniform), falling snow, Christmas lights along roof edges and lamp posts, a big tree on Parliament
-  Hill, decorations at the Rideau Centre, presets `snowy_day` and `christmas_eve`. *Accept:* reads as
-  Christmas from street and rooftop, 60 fps.
+- [ ] **T2.3 (B) NPCs** — `npc/`: AIController (wander on sidewalks/roofs, detect, fight with abilities,
+  flee at low hp), NPC spawner (host only, ~6 NPCs), Carney patrols Parliament Hill. Drive fighters only
+  through `set_virtual_input`. *Accept:* two NPCs meeting in the street fight visibly; players can join in.
+- [ ] **T2.4 (A) Christmas Ottawa** — `world/christmas/` + `looks/` + city shaders: snow on ground/roofs
+  (global `snow` uniform), falling snow, Christmas lights along roof edges and lamp posts, a big tree on
+  Parliament Hill, decorations at the Rideau Centre, presets `snowy_day` and `christmas_eve`; tune the
+  background so anime characters sit well in it. *Accept:* reads as Christmas from street and rooftop, 60 fps.
 - [ ] **T2.5 (B) Audio** — `audio/`: music loop, per-ability sfx, hit/KO sfx, UI sounds (CC0, declared).
 
 ## M3 — Polish and submission
@@ -73,6 +73,6 @@ holds (`--bench`), assets declared, PR merged into `main`.
   `docs/ASSETS_DECLARATION.md` complete (originals vs non-original vs AI), make repo public/shared.
 
 ## Order and parallel work
-A: T0.1 → T0.3 → T1.1 → T1.2 → T1.4 → T2.1 → T2.3 → T3.1 → T3.4
-B: T0.2 → T0.4 → T1.3 → T1.5 → T2.2 → T2.4 → T2.5 → T3.2
+A: T0.1 → T0.3 → T1.1 → T1.2 → T1.4 → T2.4 → T2.1 → T3.1 → T3.4
+B: T0.2 → T0.4 → T1.3 → T1.5 → T2.2 → T2.3 → T2.5 → T3.2
 B can start T0.2 immediately with a stub `Net`; T0.4 needs T0.1's class stubs (pull `main` first).

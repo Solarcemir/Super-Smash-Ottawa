@@ -18,6 +18,21 @@ model), `docs/ROSTER.md` (character designs). Two people work in parallel, each 
 - Fighters are driven only through `set_virtual_input(dict)` (players, NPC AI and tests alike);
   host applies damage; each peer owns its own fighter's movement (see ARCHITECTURE "Multiplayer model").
 
+## Task split — who does what (details and acceptance tests in docs/TASKS.md)
+Ask your human which part you are on if it isn't obvious. Never edit the other part's folders.
+
+| | **Part A — Luis** | **Part B — teammate** |
+|---|---|---|
+| Owns folders | `fighters/core/`, `net/`, `modes/`, `world/christmas/`, `looks/`, `world/city/*.gdshader*`, `project.godot`, `docs/ARCHITECTURE.md`, `roster/{grinch,rudolph,frosty,spiderman,carney}/` | `ui/`, `vfx/`, `npc/`, `audio/`, `roster/dummy/`, `roster/{santa,tungtung,cena,trump,kim,jensen}/` |
+| M0 | T0.1 contracts + input map + session scene; T0.3 Net (host/join, UPnP, join code, spawn + sync) | T0.2 UI flow (boot warning, menu, lobby, character select, results) with a stub Net; T0.4 dummy fighter + first shared VFX |
+| M1 | T1.1 combat core (casts, cooldowns, percent/knockback, KO/respawn, hitstop); T1.2 action camera; T1.4 rig + animation library + anime toon shader | T1.3 HUD; T1.5 Santa + Tung Tung Tung Sahur |
+| M2 | T2.4 Christmas + snow Ottawa; T2.1 roster part A | T2.2 roster part B; T2.3 NPC AI + Carney at Parliament; T2.5 audio |
+| M3 | T3.1 performance + netcode; T3.4 Windows build + submission | T3.2 menus polish + settings |
+
+Hand-offs: B starts T0.2 right away against the `Net` API in ARCHITECTURE (stub it locally if T0.3
+isn't merged yet); T0.4 needs T0.1's class stubs on `main` (pull first). Need something in the other
+part's folders? Ask in the PR / to your human instead of editing it.
+
 ## What exists today (the Riven base)
 Godot **4.7.2** (Forward+, Jolt): a photoreal small world seen through camera devices (FPV drone VTX,
 bodycam, dashcam, cinematic). Levels: `forest` and `city` (Ottawa from OpenStreetMap). The jam game uses
