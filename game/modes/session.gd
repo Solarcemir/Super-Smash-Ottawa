@@ -79,6 +79,9 @@ func _ready() -> void:
 	combat_overlay.session = self
 	ol.add_child(combat_overlay)
 	add_child(ol)
+	chat = ChatBox.new()
+	chat.session = self
+	add_child(chat)
 	pause_menu = PauseMenu.new()
 	pause_menu.session = self
 	add_child(pause_menu)
@@ -205,6 +208,8 @@ func _on_player_left(pid: int) -> void:
 var _demo_t := 0.0
 var _nuke_demo_t := 0.0
 var _veh_demo_t := 0.0
+var _say_t := 0.0
+var _said := false
 var _report_t := 0.0
 
 
@@ -217,9 +222,12 @@ func _process(_dt: float) -> void:
 		if ab:
 			var cd := local_fighter.cooldown_left(i)
 			parts.append("[%s] %s %s" % ["F" if i == 3 else "C", ab.display_name, ("%.0fs" % cd) if cd > 0.0 else "READY"])
-	parts.append("[G] NUKE READY!" if local_fighter.nuke_ready else "[G] nuke: %d KOs" % Nuke.KILLS_TO_EARN)
+	if local_fighter.nuke_cheat:
+		parts.append("[G] NUKES: INFINITE (Merry Xmas!)")
+	else:
+		parts.append("[G] NUKE READY!" if local_fighter.nuke_ready else "[G] nuke: %d KOs" % Nuke.KILLS_TO_EARN)
 	_skills_label.text = "     ".join(parts)
-	_skills_label.modulate = Color(1.0, 0.5, 0.3) if local_fighter.nuke_ready else Color(1, 1, 1, 0.9)
+	_skills_label.modulate = Color(1.0, 0.5, 0.3) if (local_fighter.nuke_ready or local_fighter.nuke_cheat) else Color(1, 1, 1, 0.9)
 
 
 func _physics_process(dt: float) -> void:
@@ -273,6 +281,11 @@ func _debug_tools(dt: float) -> void:
 			local_fighter.set_virtual_input({"jump": _veh_demo_t < 6.0, "move": Vector2(0, -1), "look_yaw": local_fighter.rotation.y,
 				"basic": true, "power": true, "aim_point": local_fighter.global_position - local_fighter.global_basis.z * 50.0 + Vector3.DOWN * 8.0})
 			camera.yaw = local_fighter.rotation.y
+	if local_fighter and not _said and _user_args().has("say"):  # test: --say=<text> sends a chat line 2 s in
+		_say_t += dt
+		if _say_t > 2.0:
+			_said = true
+			send_chat(str(_user_args()["say"]))
 	if local_fighter and "--demo-nuke" in OS.get_cmdline_user_args():  # demo/test: nuke 60 m ahead 3 s after spawn
 		_nuke_demo_t += dt
 		if _nuke_demo_t > 3.0 and _nuke_demo_t < 3.1:
@@ -406,6 +419,62 @@ func _rpc_spawn_npc(key: int, char_id: String, xf: Transform3D) -> void:
 	if not scores.has(String(f.name)):
 		scores[String(f.name)] = {"display": f.def.display_name, "peer": 1, "npc": true, "kos": 0, "deaths": 0}
 		scores_changed.emit()
+
+
+# ---------------------------------------------------------------- chat + cheat codes (modes/chat_box.gd)
+
+const CHEATS := {"merry xmas!": "nukes", "merry xmas": "nukes"}
+
+
+## Local player typed a message: the host relays it (and checks cheat codes).
+func send_chat(text: String) -> void:
+	if not Net.is_online() or multiplayer.is_server():
+		_host_chat(local_fighter, text)
+	else:
+		_req_chat.rpc_id(1, text)
+
+
+@rpc("any_peer", "reliable")
+func _req_chat(text: String) -> void:
+	if multiplayer.is_server():
+		_host_chat(fighters.get(multiplayer.get_remote_sender_id()), text)
+
+
+func _host_chat(f: Fighter, text: String) -> void:
+	var clean := ""
+	for ch in text.strip_edges().substr(0, 120):
+		if ch.unicode_at(0) >= 32 and ch.unicode_at(0) != 127:
+			clean += ch
+	if clean.is_empty():
+		return
+	var who := _display(String(f.name)) if f else "Player"
+	if f and Net.is_online():
+		who = str((Net.players.get(f.peer_id, {}) as Dictionary).get("name", who))
+	var col := f.def.aura_color if f else Color.WHITE
+	_to_loaded(&"_rpc_chat", [who, clean, col])
+	var cheat: String = CHEATS.get(clean.to_lower(), "")
+	if cheat == "nukes" and f and not f.nuke_cheat:
+		f.set_nuke_cheat(true)
+		_to_loaded(&"_rpc_cheat", [who, String(f.name)])
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_chat(who: String, text: String, col: Color) -> void:
+	if chat:
+		chat.add_line(who, text, col)
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_cheat(who: String, fighter_name: String) -> void:
+	print("[session] cheat: infinite nukes for %s" % fighter_name)
+	if chat:
+		chat.add_line("", "CHEAT ACTIVATED: %s has INFINITE NUKES! (G, every second)" % who, Color(1.0, 0.35, 0.1))
+	var f := world_root.get_node_or_null(NodePath(fighter_name)) as Fighter
+	if f:
+		Fx.text_pop(world_root, f.global_position + Vector3.UP * 4.0, "MERRY XMAS! INFINITE NUKES", Color(1.0, 0.3, 0.1), 160, 3.0)
+		Fx.burst(world_root, f.global_position + Vector3.UP * 2.0, Color(1, 0.85, 0.2), 80, 12.0, 0.4, 1.0, -4.0)
+	Sfx.play(&"ho_ho_ho")
+	Sfx.play(&"trumpet_sting")
 
 
 # ---------------------------------------------------------------- vehicles by Parliament (fighters/core/vehicles)
@@ -564,6 +633,7 @@ func _color_of(fighter_name: String) -> Color:
 
 var hud: Node
 var combat_overlay: CombatOverlay
+var chat: ChatBox
 var _nuke_streak: Dictionary = {}  ## host: KOs since the last nuke, per fighter name
 var _skills_label: Label
 var pause_menu: PauseMenu
@@ -713,6 +783,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		return
+	if chat and chat.is_open():
 		return
 	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 		pause_menu.toggle()  # Resume / Restart / Main menu / Quit

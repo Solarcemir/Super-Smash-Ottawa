@@ -111,7 +111,7 @@ func _fight(me: Vector3) -> Dictionary:
 	inp["dash"] = d > 4.0 and d < 9.0 and randf() < 0.02
 	inp["skill4"] = d < 12.0 and randf() < 0.04
 	inp["skill5"] = d < 20.0 and randf() < 0.05
-	inp["nuke"] = fighter.nuke_ready and d > 30.0 and d < 100.0
+	inp["nuke"] = (fighter.nuke_ready or fighter.nuke_cheat) and d > 30.0 and d < 100.0
 	return inp
 
 

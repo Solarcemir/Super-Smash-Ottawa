@@ -152,6 +152,7 @@ var _dash_cd := 0.0
 var _dash_dir := Vector3.ZERO
 var _cooldowns: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 var nuke_ready := false
+var nuke_cheat := false  ## "Merry Xmas!" in chat: unlimited nukes, 1 s apart
 var _cast_lock := 0.0
 
 @onready var visual: Node3D = $Visual
@@ -214,7 +215,7 @@ func cooldown_left(slot: int) -> float:
 
 func can_cast(slot: int) -> bool:
 	return not ko and ability_for(slot) != null and not has_status("freeze") \
-		and _cooldowns[slot] <= 0.0 and _cast_lock <= 0.0 and stun_left <= 0.0 and (slot != NUKE_SLOT or nuke_ready)
+		and _cooldowns[slot] <= 0.0 and _cast_lock <= 0.0 and stun_left <= 0.0 and (slot != NUKE_SLOT or nuke_ready or nuke_cheat)
 
 
 var respawn_delay := 3.0     ## shown by the HUD while KO'd (the mode sets the real delay)
@@ -341,6 +342,18 @@ func set_nuke(on: bool) -> void:
 	_send_loaded(&"_set_nuke", [on])
 	if on:
 		Fx.text_pop(get_parent(), global_position + Vector3.UP * 3.2, "NUKE READY! (G)", Color(1.0, 0.35, 0.1), 120, 2.0)
+
+
+## Host: the chat cheat. Local first, then the peers (the owner needs it to press G).
+func set_nuke_cheat(on: bool) -> void:
+	nuke_cheat = on
+	_send_loaded(&"_set_nuke_cheat", [on])
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _set_nuke_cheat(on: bool) -> void:
+	if _from_host():
+		nuke_cheat = on
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -597,9 +610,12 @@ func _request_cast(slot: int, aim: Vector3) -> void:
 	if ko or slot < 0 or slot >= SLOTS or ability_for(slot) == null:
 		return
 	if slot == NUKE_SLOT:
-		if not nuke_ready:
+		if nuke_cheat:
+			pass  # Merry Xmas! cheat: the 1 s cooldown is the only limit
+		elif not nuke_ready:
 			return
-		set_nuke(false)  # one nuke per 2 KOs
+		else:
+			set_nuke(false)  # one nuke per 2 KOs
 	if not aim.is_finite() or aim.distance_to(global_position) > 300.0:
 		aim = global_position - global_basis.z * 30.0  # sanitize what a peer sends
 	# Run it here directly: calling the _do_cast RPC locally from inside this handler would still carry the
