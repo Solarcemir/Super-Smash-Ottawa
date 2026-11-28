@@ -15,6 +15,9 @@ model), `docs/ROSTER.md` (character designs). Two people work in parallel, each 
 - **Jam rules:** every asset and AI-generated item must be declared in `docs/ASSETS_DECLARATION.md`
   in the same PR (code written with Claude counts as AI-generated). Only CC0/own/declared sources.
   Public figures = stylised satirical caricatures, no gore; keep the flashing-lights/violence warning.
+- **Changed any `@rpc` (added/removed/renamed or new params)? Bump `Net.PROTOCOL` in `net/net.gd`** — peers
+  with another protocol are refused with a clear message. UPnP stays opt-in (`--upnp`); validate anything a
+  peer sends on the host (see `Net._register`, `Fighter._request_cast`).
 - Fighters are driven only through `set_virtual_input(dict)` (players, NPC AI and tests alike);
   host applies damage; each peer owns its own fighter's movement (see ARCHITECTURE "Multiplayer model").
 

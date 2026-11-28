@@ -54,6 +54,7 @@ func _ready() -> void:
 		card.setup(id)
 		card.pressed.connect(_on_pick.bind(id))
 		card.focus_entered.connect(_show_preview.bind(id))
+		card.mouse_exited.connect(_restore_preview)  # hover only previews; leaving shows your pick again
 		grid.add_child(card)
 		_cards.append(card)
 
@@ -91,6 +92,7 @@ func _ready() -> void:
 	_players_box = VBoxContainer.new()
 	_players_box.add_theme_constant_override("separation", 6)
 	pv.add_child(_players_box)
+	_build_npc_panel(pv)
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	pv.add_child(spacer)
@@ -145,6 +147,86 @@ func _show_preview(id: String) -> void:
 	_preview_abilities.text = "\n".join(lines)
 
 
+func _restore_preview() -> void:
+	if not _picked.is_empty() and _index_of(_picked) >= 0:
+		_show_preview(_picked)
+
+
+# ---------------------------------------------------------------- NPC brawlers (host only)
+
+const SHORT := {"santa": "Santa", "grinch": "Grinch", "tungtung": "Tung Tung", "rudolph": "Rudolph", "frosty": "Frosty",
+	"spiderman": "Spider-Elf", "cena": "Cena", "trump": "Trump", "kim": "Kim", "jensen": "Jensen"}
+var _npc_box: VBoxContainer
+var _npc_buttons: Dictionary = {}
+
+
+func _settings() -> Dictionary:
+	if "match_settings" in _net:
+		return _net.get("match_settings")
+	return {"npc_ids": [], "npc_random": 4, "carney": true}
+
+
+func _is_host_ui() -> bool:
+	if _net.has_method("is_online") and bool(_net.call("is_online")):
+		return _net.has_method("is_host") and bool(_net.call("is_host"))
+	return true  # offline / solo: you are the host
+
+
+func _build_npc_panel(pv: VBoxContainer) -> void:
+	_npc_box = VBoxContainer.new()
+	_npc_box.add_theme_constant_override("separation", 6)
+	pv.add_child(_npc_box)
+	_npc_box.add_child(UiKit.label("NPC BRAWLERS (host picks)", 18, Color(1, 1, 1, 0.55)))
+	var flow := HFlowContainer.new()
+	flow.add_theme_constant_override("h_separation", 6)
+	flow.add_theme_constant_override("v_separation", 6)
+	_npc_box.add_child(flow)
+	for e: Dictionary in UiKit.ROSTER:
+		var id := str(e["id"])
+		if id == "carney":
+			continue
+		var b := Button.new()
+		b.toggle_mode = true
+		b.text = str(SHORT.get(id, str(e["name"]).split(" ")[0]))
+		b.focus_mode = Control.FOCUS_NONE  # mouse only: never steals the card browsing focus
+		b.add_theme_font_size_override("font_size", 16)
+		b.toggled.connect(_on_npc_toggled.bind(id))
+		flow.add_child(b)
+		_npc_buttons[id] = b
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	_npc_box.add_child(row)
+	row.add_child(UiKit.label("+ random", 18))
+	var rnd := OptionButton.new()
+	rnd.focus_mode = Control.FOCUS_NONE
+	for n in 7:
+		rnd.add_item(str(n), n)
+	rnd.select(int(_settings().get("npc_random", 4)))
+	rnd.item_selected.connect(func(i: int) -> void: _settings()["npc_random"] = i)
+	row.add_child(rnd)
+	var carney := CheckBox.new()
+	carney.text = "Carney at Parliament"
+	carney.focus_mode = Control.FOCUS_NONE
+	carney.button_pressed = bool(_settings().get("carney", true))
+	carney.toggled.connect(func(on: bool) -> void: _settings()["carney"] = on)
+	row.add_child(carney)
+	var ids: Array = _settings().get("npc_ids", [])
+	for id: Variant in ids:
+		if _npc_buttons.has(str(id)):
+			(_npc_buttons[str(id)] as Button).set_pressed_no_signal(true)
+	_npc_box.visible = _is_host_ui()
+
+
+func _on_npc_toggled(on: bool, id: String) -> void:
+	var ids: Array = _settings().get("npc_ids", [])
+	if on and not ids.has(id):
+		ids.append(id)
+	elif not on:
+		ids.erase(id)
+	_settings()["npc_ids"] = ids
+	_refresh()
+
+
 func _on_pick(id: String) -> void:
 	if _locked:
 		return
@@ -188,10 +270,11 @@ func _refresh() -> void:
 		var cid := str(p.get("character_id", ""))
 		if not cid.is_empty():
 			taken[cid] = (str(taken.get(cid, "")) + " " + str(p.get("name", ""))).strip_edges()
+	var npc_ids: Array = _settings().get("npc_ids", [])
 	for c: CharacterCard in _cards:
 		c.taken_by = str(taken.get(c.char_id, ""))
-		if c.char_id == _picked:
-			c.taken_by = ("YOU " + c.taken_by).strip_edges()
+		c.picked = c.char_id == _picked
+		c.npc = npc_ids.has(c.char_id)
 		c.queue_redraw()
 
 	for c: Node in _players_box.get_children():

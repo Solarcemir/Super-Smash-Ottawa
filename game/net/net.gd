@@ -17,6 +17,10 @@ const DEFAULT_PORT := 7777
 const MAX_PLAYERS := 8
 const SESSION_SCENE := "res://modes/session.tscn"
 const UPNP_DESC := "SuperSmashSanta"
+## Bump when any @rpc signature changes: peers with a different protocol are refused with a clear message
+## (otherwise Godot only logs "rpc node checksum failed" and the game desyncs).
+const PROTOCOL := 3
+const NAME_MAX := 20
 
 var players: Dictionary = {}           ## peer_id -> {"name": String, "character_id": String, "ready": bool}
 var local_name := "Player"
@@ -24,7 +28,10 @@ var local_character := "santa"
 var local_ready := false
 var lan_code := ""
 var internet_code := ""
-var use_upnp := true
+## Security: OFF by default — hosting opens no port on the router (LAN / VPN play only). --upnp turns it on.
+var use_upnp := false
+## Host-only match options set in the character select (session reads them when spawning NPCs).
+var match_settings := {"npc_ids": [], "npc_random": 4, "carney": true}
 
 var _port := DEFAULT_PORT
 var _upnp: UPNP
@@ -32,6 +39,8 @@ var _upnp_thread: Thread
 
 
 func _ready() -> void:
+	if "--upnp" in OS.get_cmdline_user_args():
+		use_upnp = true
 	if "--no-upnp" in OS.get_cmdline_user_args():
 		use_upnp = false
 	multiplayer.peer_connected.connect(_on_peer_connected)
@@ -193,16 +202,22 @@ func _push_local_info() -> void:
 		_sync_players.rpc(players)
 		players_changed.emit()
 	else:
-		_register.rpc_id(1, local_name, local_character, local_ready)
+		_register.rpc_id(1, local_name, local_character, local_ready, PROTOCOL)
 
 
 # ---------------------------------------------------------------- RPCs
 
 @rpc("any_peer", "reliable")
-func _register(n: String, char_id: String, ready_state: bool) -> void:
+func _register(n: String, char_id: String, ready_state: bool, protocol: int) -> void:
 	if not multiplayer.is_server():
 		return
 	var pid := multiplayer.get_remote_sender_id()
+	if protocol != PROTOCOL:
+		_refuse(pid, "different game version (host %d, you %d): both need the same build / git pull" % [PROTOCOL, protocol])
+		return
+	n = _clean_name(n)
+	if not valid_character(char_id):
+		char_id = "santa"
 	var is_new := not players.has(pid)
 	var was_loaded := is_loaded(pid)
 	players[pid] = {"name": n, "character_id": char_id, "ready": ready_state, "loaded": was_loaded}
@@ -254,7 +269,38 @@ func _on_peer_disconnected(pid: int) -> void:
 
 
 func _on_connected_to_server() -> void:
-	_register.rpc_id(1, local_name, local_character, local_ready)
+	_register.rpc_id(1, local_name, local_character, local_ready, PROTOCOL)
+
+
+## Host: tell a peer why, then drop it.
+func _refuse(pid: int, reason: String) -> void:
+	push_warning("[Net] refused peer %d: %s" % [pid, reason])
+	_refused.rpc_id(pid, reason)
+	get_tree().create_timer(0.3).timeout.connect(func() -> void:
+		if multiplayer.has_multiplayer_peer() and multiplayer.multiplayer_peer is ENetMultiplayerPeer:
+			(multiplayer.multiplayer_peer as ENetMultiplayerPeer).disconnect_peer(pid))
+
+
+@rpc("authority", "reliable")
+func _refused(reason: String) -> void:
+	_fail("host refused: " + reason)
+	leave()
+
+
+## Only real roster folders (no paths): a peer can't make the host load arbitrary resources.
+static func valid_character(id: String) -> bool:
+	if id.is_empty() or id.length() > 24 or not id.is_valid_identifier():
+		return false
+	return ResourceLoader.exists("res://fighters/roster/%s/character.tres" % id)
+
+
+static func _clean_name(n: String) -> String:
+	var out := ""
+	for ch in n.strip_edges():
+		if ch.unicode_at(0) >= 32 and ch.unicode_at(0) != 127:
+			out += ch
+	out = out.substr(0, NAME_MAX).strip_edges()
+	return out if not out.is_empty() else "Player"
 
 
 func _fail(reason: String) -> void:

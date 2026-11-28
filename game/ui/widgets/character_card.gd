@@ -6,6 +6,8 @@ extends Button
 var char_id := ""
 var info: Dictionary = {}
 var taken_by := ""   # names of other players who picked this fighter
+var picked := false  # this player's actual pick: a fixed frame, so hover (glow) never looks like the selection
+var npc := false     # host chose this fighter as an NPC brawler
 var _glow := 0.0
 
 
@@ -74,8 +76,22 @@ func _draw() -> void:
 	if not taken_by.is_empty():
 		draw_rect(Rect2(0, 0, r.size.x, 30), Color(0, 0, 0, 0.6))
 		draw_string(font2, Vector2(8, 21), taken_by, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 16, 15, UiKit.GOLD)
-	# frame
-	draw_rect(r, Color(UiKit.GOLD, 0.4 + 0.6 * _glow) if _glow > 0.0 else Color(1, 1, 1, 0.15), false, 2.0 + 3.0 * _glow)
+	if npc:
+		var tag := "NPC"
+		var tw2 := font2.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+		draw_rect(Rect2(r.size.x - tw2 - 14, r.size.y - sh - 24, tw2 + 10, 22), Color(0.75, 0.1, 0.12, 0.9))
+		draw_string(font2, Vector2(r.size.x - tw2 - 9, r.size.y - sh - 8), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)
+	# frame: hover = thin glow; the real pick = thick gold frame + PICKED tag
+	if picked:
+		draw_rect(r.grow(2.0), UiKit.GOLD, false, 6.0)
+		var pt := "PICKED"
+		var pw := font2.get_string_size(pt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+		draw_rect(Rect2((r.size.x - pw) * 0.5 - 8, r.size.y - sh - 28, pw + 16, 24), UiKit.GOLD)
+		draw_string(font2, Vector2((r.size.x - pw) * 0.5, r.size.y - sh - 10), pt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UiKit.INK)
+	elif _glow > 0.0:
+		draw_rect(r, Color(1, 1, 1, 0.35 + 0.4 * _glow), false, 2.0 + 1.5 * _glow)
+	else:
+		draw_rect(r, Color(1, 1, 1, 0.15), false, 2.0)
 
 
 static func _initials(n: String) -> String:

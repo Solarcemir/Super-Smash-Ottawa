@@ -29,11 +29,19 @@ After a `git pull`, the next run re-imports changed assets automatically (first 
 - Editor: `tools/godot/Godot_v4.7.2-stable_win64.exe --path game -e`.
 
 **Multiplayer**: one player picks *Host* in the menu and shares the join code shown in the lobby; the others
-pick *Join* and type it (LAN works directly; over the internet the host needs UPnP or UDP port 7777 open,
-or everyone on a VPN like Tailscale). Two copies on one PC, without the menus:
+pick *Join* and type it. Everyone must run the **same version** (same build / `git pull`): a different
+version is refused with a message. In the character select the host also picks the NPC brawlers
+(specific fighters, + N random, Carney on/off).
+
+**Security / network**: by default the game opens **no port on your router** (UPnP is off) — it works on the
+same LAN/Wi-Fi. To play over the internet, the safest way is a private VPN like **Tailscale** (encrypted, no
+open ports): join with the host's Tailscale IP. `--upnp` opens UDP 7777 on the router while hosting (removed
+when you leave) — only use it with people you trust. When Windows Firewall asks, allow **Private networks**
+only. The host validates what peers send (version, names, fighter ids, aim) and remote object decoding is
+off, so peers can only send game inputs. Two copies on one PC, without the menus:
 ```bash
-tools/godot/Godot_v4.7.2-stable_win64_console.exe --path game -- --host --no-upnp --character=santa
-tools/godot/Godot_v4.7.2-stable_win64_console.exe --path game -- --join=127.0.0.1 --no-upnp --character=kim
+tools/godot/Godot_v4.7.2-stable_win64_console.exe --path game -- --host --character=santa
+tools/godot/Godot_v4.7.2-stable_win64_console.exe --path game -- --join=127.0.0.1 --character=kim
 ```
 
 ## Controls
@@ -76,8 +84,8 @@ Characters based on real public figures are stylised satirical caricatures (jam 
 |---|---|
 | `--session` | skip the menus, go straight to a fight |
 | `--character=<id>` | santa, grinch, tungtung, rudolph, frosty, spiderman, cena, trump, kim, carney, jensen, dummy |
-| `--host` / `--join=<ip or code>` / `--no-upnp` | multiplayer without the menus |
-| `--npcs=<n>` / `--no-carney` | NPC brawlers (default 4; they stay around the players) / no Carney |
+| `--host` / `--join=<ip or code>` / `--upnp` | multiplayer without the menus / open UDP 7777 on the router (off by default) |
+| `--npcs=<n>` / `--no-carney` | NPC brawlers (default 4 random, or what the host picked in character select; they stay around the players) / no Carney |
 | `--match-time=<s>` | match length (default 300; 0 = endless) |
 | `--dummy=<id>` | a training target in front of you |
 | `--look=` | golden_snow (default), snowy_day, christmas_eve, golden, blue_hour, noon, overcast_wet, night_rain |

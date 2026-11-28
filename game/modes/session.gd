@@ -263,6 +263,7 @@ func _respawn_now(f: Fighter) -> void:
 # ---------------------------------------------------------------- NPC brawlers (host spawns; brains run on the host)
 
 const NPC_POOL: Array[String] = ["santa", "grinch", "tungtung", "rudolph", "frosty", "spiderman", "cena", "trump", "kim", "jensen"]
+const MAX_NPCS := 8
 const CARNEY_KEY := -10   ## fighters keys: -1 = local test dummy, <= -10 = replicated NPCs
 
 
@@ -272,17 +273,29 @@ func _spawn_npcs(args: Dictionary) -> void:
 	var taken: Array[String] = [Net.local_character]
 	for pid in Net.players:
 		taken.append(Net.character_of(pid))
-	if not args.has("no-carney"):
+	var ms: Dictionary = Net.match_settings  # set by the host in the character select
+	if bool(ms.get("carney", true)) and not args.has("no-carney"):
 		var home := _parliament_lawn()
 		if home != Vector3.INF:
 			_spawn_npc(CARNEY_KEY, "carney", Transform3D(Basis(), home))
+	var picks: Array[String] = []
+	var random_count := int(ms.get("npc_random", 4))
+	if args.has("npcs"):
+		random_count = int(args["npcs"])
+	else:
+		for id: Variant in (ms.get("npc_ids", []) as Array):
+			var sid := str(id)
+			if NPC_POOL.has(sid) and not taken.has(sid) and not picks.has(sid):
+				picks.append(sid)
 	var pool: Array[String] = []
 	for id in NPC_POOL:
-		if not taken.has(id):
+		if not taken.has(id) and not picks.has(id):
 			pool.append(id)
 	pool.shuffle()
-	for i in mini(int(args.get("npcs", "4")), pool.size()):
-		_spawn_npc(CARNEY_KEY - 1 - i, pool[i], _spawns[(i + 4) % _spawns.size()])  # near the players (start ring)
+	for i in mini(random_count, pool.size()):
+		picks.append(pool[i])
+	for i in mini(picks.size(), MAX_NPCS):
+		_spawn_npc(CARNEY_KEY - 1 - i, picks[i], _spawns[(i + 4) % _spawns.size()])  # near the players (start ring)
 
 
 func _spawn_npc(key: int, char_id: String, xf: Transform3D) -> void:

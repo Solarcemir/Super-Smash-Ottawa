@@ -464,6 +464,8 @@ func _request_cast(slot: int, aim: Vector3) -> void:
 		return  # only the fighter's owner may cast it
 	if ko or slot < 0 or slot >= def.abilities.size():
 		return
+	if not aim.is_finite() or aim.distance_to(global_position) > 300.0:
+		aim = global_position - global_basis.z * 30.0  # sanitize what a peer sends
 	_broadcast(&"_do_cast", [slot, aim])
 
 
