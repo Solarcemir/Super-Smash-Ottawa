@@ -56,12 +56,14 @@ func _shell(w: Node, from: Vector3, vel: Vector3, gravity: float, blast: float, 
 	p.add_child(body)
 	Fx.trail(p, Color(0.75, 0.75, 0.75), 30, 0.5, 0.6, 20.0)
 	Fx.trail(p, FIRE, 20, 0.25, 0.2, 10.0)
+	var owner_ref := weakref(c)  # the shooter may leave the game while the shell is still flying
 	p.on_impact = func(pos: Vector3, _hit: Fighter) -> void:
+		var shooter := owner_ref.get_ref() as Fighter
 		Fx.explosion(w, pos, FIRE, blast * 0.7, Color(1, 0.9, 0.6))
 		Fx.burst(w, pos, Color(0.35, 0.32, 0.3), int(blast * 8), blast * 2.0, 0.6, 0.9, -8.0)
 		Fx.shake(w, pos, minf(blast * 0.1, 0.8), blast * 8.0)
 		Fx.sound(w, &"explosion" if blast > 5.0 else &"explosion_small", pos)
-		Hitbox.area(w, pos, blast, c, ab)
+		Hitbox.area(w, pos, blast, shooter, ab)
 	return p
 
 

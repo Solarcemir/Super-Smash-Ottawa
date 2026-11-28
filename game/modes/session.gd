@@ -487,6 +487,7 @@ func _rpc_vehicle(fighter_name: String, pad: int, entering: bool, xf: Transform3
 		return
 	var f := world_root.get_node_or_null(NodePath(fighter_name)) as Fighter
 	var node := pads[pad]["node"] as Node3D
+	print("[session] %s %s the %s (pad %d)" % [fighter_name, "enters" if entering else "leaves", pads[pad]["kind"], pad])
 	if entering:
 		pads[pad]["rider"] = fighter_name
 		node.visible = false
