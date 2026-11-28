@@ -45,6 +45,7 @@ func _ready() -> void:
 	print("[cli] adapter: %s | %s | args %s" % [RenderingServer.get_video_adapter_name(), RenderingServer.get_video_adapter_api_version(), args])
 	if args.has("bench") or args.has("novsync"):
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+		Engine.max_fps = 0  # benchmarks measure the real limit (the game caps at 90 to keep laptops cool)
 	_bench_len = float(args.get("bench", "0"))
 	# Let the scene finish loading before we touch it (the launcher switches scenes on its first frame).
 	await get_tree().process_frame

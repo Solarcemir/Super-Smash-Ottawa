@@ -134,9 +134,8 @@ static func _pbr_for(src: Material) -> Material:
 		m.uv1_scale = Vector3(2.0, 10.0, 2.0)
 	elif mat_name.contains("snow") or mat_name.contains("fur"):
 		m.roughness = 0.9  # matte packed snow; screen-space SSS left dark blotches on the big snowballs
-		m.albedo_color = color.lightened(0.04)
-		m.rim = 0.35
-		m.rim_tint = 0.2
+		m.albedo_color = color.darkened(0.12)  # snow albedo near 1.0 blows out in the golden sun
+		m.rim = 0.08
 	else:  # cloth: suits, coats, tees, denim
 		m.roughness = clampf(rough + 0.25, 0.7, 0.92)
 		m.normal_enabled = true

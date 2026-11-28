@@ -8,6 +8,7 @@ config_version=5
 config/name="Super Smash Santa"
 config/description="Christmas multiplayer brawler in snowy Ottawa (game jam), built on the Riven base."
 run/main_scene="res://modes/launcher.tscn"
+run/max_fps=90
 config/features=PackedStringArray("4.7", "Forward Plus")
 
 [audio]

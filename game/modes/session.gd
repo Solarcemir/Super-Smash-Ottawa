@@ -73,6 +73,12 @@ func _ready() -> void:
 	add_child(sl)
 	_skills_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 34)
 	_skills_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	var ol := CanvasLayer.new()  # enemy arrows + hit direction (modes/combat_overlay.gd)
+	ol.layer = 35
+	combat_overlay = CombatOverlay.new()
+	combat_overlay.session = self
+	ol.add_child(combat_overlay)
+	add_child(ol)
 	pause_menu = PauseMenu.new()
 	pause_menu.session = self
 	add_child(pause_menu)
@@ -557,6 +563,7 @@ func _color_of(fighter_name: String) -> Color:
 # ---------------------------------------------------------------- HUD (ui/hud.tscn, Part B), music, match clock
 
 var hud: Node
+var combat_overlay: CombatOverlay
 var _nuke_streak: Dictionary = {}  ## host: KOs since the last nuke, per fighter name
 var _skills_label: Label
 var pause_menu: PauseMenu
@@ -643,6 +650,8 @@ func _rpc_end_match(results: Array) -> void:
 ## Impact feel on every peer: hitstop for the attacker, camera shake for whoever is involved locally.
 func _on_damaged(amount: float, info: HitInfo, victim: Fighter) -> void:
 	var attacker := world_root.get_node_or_null(NodePath(info.attacker_name)) as Fighter
+	if victim == local_fighter and combat_overlay:
+		combat_overlay.on_local_hit(attacker, amount)
 	if attacker:
 		attacker.add_hitstop(0.06)
 	if camera == null:
@@ -683,6 +692,9 @@ func _find_spawns() -> Array[Transform3D]:
 	var out: Array[Transform3D] = []
 	var sp := level.find_child("SpawnPoint", true, false) as Node3D
 	var base := sp.global_transform if sp else Transform3D.IDENTITY
+	var lawn := _parliament_lawn()
+	if lawn != Vector3.INF:  # start on Parliament Hill, south of the lawn, looking north at the Centre Block
+		base = Transform3D(Basis(), lawn + Vector3(0.0, 0.0, 45.0))
 	var world := world_root.get_world_3d()
 	for i in 8:
 		var offset := Vector3(cos(i * TAU / 8.0), 0.0, sin(i * TAU / 8.0)) * (0.0 if i == 0 else 6.0)
