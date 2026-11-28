@@ -2,10 +2,13 @@ class_name Forestry
 extends RefCounted
 ## Forest-map vegetation for Ottawa (2026-11-28): the forest level's real Poly Haven firs, pines and saplings
 ## and its golden grass (same Species catalog meshes, materials and LODs) scattered inside the OSM parks —
-## wooded parks dense, lawns sparse, grass in patches — in 32 m cells with near/far LODs and visibility
-## ranges (world/scatter.gd emitter). Trees get the Christmas snow overlay; nothing lands in a building.
+## wooded parks dense, lawns sparse, grass in patches — with near/far LODs and visibility ranges
+## (world/scatter.gd emitter). Trees get the Christmas snow overlay; nothing lands in a building.
 ## Forestry.attach(level) runs from Christmas.attach at the end of the city build; --no-forestry skips it.
+## No load freeze: placements are cached on disk (user://cache/forestry_<key>.bin; deterministic, so the
+## first run computes and saves them) and the instance groups are created a few per frame, nearest first.
 
+const CACHE_VERSION := 3
 const CELL := 48.0        ## grass cells
 const TREE_CELL := 64.0   ## tree cells: bigger than the forest's 32 m = fewer instance groups
 const TREE_FAR_BEGIN := 75.0  ## near LOD within this of the cell centre (covers standing anywhere in the cell)
@@ -13,6 +16,7 @@ const TREE_FAR_END := 500.0   ## far LOD stops here (fog hides it); without it e
 const MAX_TREE_VARIANTS := 2
 const MAX_GRASS_VARIANTS := 2
 const GRASS_VIS_END := 48.0  ## from the cell centre, so grass reaches ~25 m past the camera's cell
+const GROUPS_PER_FRAME := 60
 const SNOW_SHADER := "res://world/christmas/tree_snow.gdshader"
 const TREES: Array[String] = ["tree_large", "pine", "sapling"]
 ## spec name -> [density on lawns (/m2), density in woods (/m2), min spacing (m), noise threshold]
@@ -30,49 +34,118 @@ static func attach(level: Node3D) -> void:
 	var d := level.get("d") as CityData
 	if d == null or d.parks.is_empty():
 		return
+	var tree := level.get_tree()
 	var t0 := Time.get_ticks_msec()
 	var root := Node3D.new()
 	root.name = "Forestry"
 	level.add_child(root)
-	var specs := Species.build(Species.load_catalog())
-	var blocked := _building_grid(d)
-	var sc := Scatter.new(null, root)
-	var counts := {}
+	var key := "%s_%d_%d_v%d" % [str(d.meta.get("name", "city")), d.parks.size(), hash(str(PLAN)), CACHE_VERSION]
+	var cache_path := "user://cache/forestry_%s.bin" % key
+	var cached := _load(cache_path)
+	var fresh := {}
+	var blocked := {}
+	var jobs: Array = []  # [spec, variants, far_variants, cells]
 	var snowed := {}
-	for spec: Dictionary in specs:
-		var nm: String = spec.get("name", "")
+	for spec0: Dictionary in Species.build(Species.load_catalog()):
+		var nm: String = spec0.get("name", "")
 		if not PLAN.has(nm):
 			continue
+		var spec := spec0.duplicate()
 		var variants: Array = spec.get("variants", [])
+		var far_variants: Array = spec.get("far_variants", [])
 		if variants.is_empty():
 			continue
-		var far_variants: Array = spec.get("far_variants", [])
-		spec = spec.duplicate()
-		if not nm in TREES:
-			spec["vis_end"] = GRASS_VIS_END
-		else:
+		var cap := MAX_TREE_VARIANTS if nm in TREES else MAX_GRASS_VARIANTS
+		variants = variants.slice(0, cap)
+		far_variants = far_variants.slice(0, cap)
+		if nm in TREES:
 			spec["far_begin"] = TREE_FAR_BEGIN
 			spec["shadow"] = nm != "sapling"
-			if variants.size() > MAX_TREE_VARIANTS:
-				variants = variants.slice(0, MAX_TREE_VARIANTS)
-				far_variants = far_variants.slice(0, MAX_TREE_VARIANTS)
-		if not nm in TREES and variants.size() > MAX_GRASS_VARIANTS:
-			variants = variants.slice(0, MAX_GRASS_VARIANTS)
-			far_variants = far_variants.slice(0, MAX_GRASS_VARIANTS)
-		if nm in TREES:
 			_snow(variants, snowed)
 			_snow(far_variants, snowed)
-		counts[nm] = _scatter(d, spec, PLAN[nm], blocked, sc, variants, far_variants)
+		else:
+			spec["vis_end"] = GRASS_VIS_END
+		var cells: Dictionary = cached.get(nm, {})
+		if cells.is_empty():
+			if blocked.is_empty():
+				blocked = _building_grid(d)
+			cells = await _place(d, spec, PLAN[nm], blocked, variants.size(), tree)
+			fresh[nm] = cells
+		jobs.append([spec, variants, far_variants, cells])
+	if not fresh.is_empty():
+		var all := cached.duplicate()
+		all.merge(fresh, true)
+		_save(cache_path, all)
+	# Emit nearest cells first (around the level's spawn), a few groups per frame.
+	var origin := Vector2.ZERO
+	var sp := level.find_child("SpawnPoint", true, false) as Node3D
+	if sp:
+		origin = Vector2(sp.global_position.x, sp.global_position.z)
+	var sc := Scatter.new(null, root)
+	var work: Array = []  # [dist, job index, cell key]
+	for ji in jobs.size():
+		var spec: Dictionary = jobs[ji][0]
+		var size := TREE_CELL if String(spec.get("name", "")) in TREES else CELL
+		for ck: Vector2i in (jobs[ji][3] as Dictionary):
+			work.append([(Vector2(ck) * size).distance_to(origin), ji, ck])
+	work.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	var counts := {}
+	var budget := 0
+	for w: Array in work:
+		if not is_instance_valid(root):
+			return
+		var job: Array = jobs[int(w[1])]
+		var spec: Dictionary = job[0]
+		var variants: Array = job[1]
+		var far_variants: Array = job[2]
+		var ck: Vector2i = w[2]
+		var buckets: Array = (job[3] as Dictionary)[ck]
+		for v in mini(variants.size(), buckets.size()):
+			var xfs: Array = buckets[v]
+			if xfs.is_empty():
+				continue
+			var nm: String = spec.get("name", "")
+			counts[nm] = int(counts.get(nm, 0)) + xfs.size()
+			sc._emit(spec, v, variants[v], xfs, false, ck.x, ck.y)
+			if far_variants.size() > v and far_variants[v] != null:
+				sc._emit(spec, v, far_variants[v], xfs, true, ck.x, ck.y)
+			budget += 1
+		if budget >= GROUPS_PER_FRAME:
+			budget = 0
+			_cap_far(root)
+			await tree.process_frame
+	_cap_far(root)
+	print("[forestry] %s, %d instance groups, %s, done in %d ms" % [counts, root.get_child_count(),
+		"from cache" if fresh.is_empty() else "placed + cached", Time.get_ticks_msec() - t0])
+
+
+static func _cap_far(root: Node3D) -> void:
 	for n in root.get_children():
 		var mi := n as MultiMeshInstance3D
-		if mi and mi.visibility_range_begin > 0.0:
+		if mi and mi.visibility_range_begin > 0.0 and mi.visibility_range_end == 0.0:
 			mi.visibility_range_end = TREE_FAR_END
 			mi.visibility_range_end_margin = 60.0
-	print("[forestry] %s, %d instance groups, in %d ms" % [counts, root.get_child_count(), Time.get_ticks_msec() - t0])
 
 
-static func _scatter(d: CityData, spec: Dictionary, plan: Array, blocked: Dictionary, sc: Scatter,
-		variants: Array, far_variants: Array) -> int:
+static func _load(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {}
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return {}
+	var v: Variant = f.get_var()
+	return v if v is Dictionary else {}
+
+
+static func _save(path: String, data: Dictionary) -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://cache"))
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f:
+		f.store_var(data)
+
+
+## Deterministic placement: {cell Vector2i: [[Transform3D] per variant]}. Yields every few parks.
+static func _place(d: CityData, spec: Dictionary, plan: Array, blocked: Dictionary, n_variants: int, tree: SceneTree) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(String(spec.get("name", "x"))) + 77
 	var nz := FastNoiseLite.new()
@@ -86,8 +159,11 @@ static func _scatter(d: CityData, spec: Dictionary, plan: Array, blocked: Dictio
 	var is_tree := spacing > 0.0
 	var cell := TREE_CELL if is_tree else CELL
 	var cells: Dictionary = {}
-	var total := 0
+	var pi := 0
 	for p: Dictionary in d.parks:
+		pi += 1
+		if pi % 6 == 0:
+			await tree.process_frame
 		var poly := PackedVector2Array()
 		for q: Array in p["r"]:
 			poly.append(Vector2(float(q[0]), float(q[1])))
@@ -104,9 +180,7 @@ static func _scatter(d: CityData, spec: Dictionary, plan: Array, blocked: Dictio
 			if nz.get_noise_2d(x, z) < thr:  # cheap test first: patches / groves
 				continue
 			var pt := Vector2(x, z)
-			if not Geometry2D.is_point_in_polygon(pt, poly):
-				continue
-			if _in_building(pt, blocked, is_tree):
+			if not Geometry2D.is_point_in_polygon(pt, poly) or _in_building(pt, blocked, is_tree):
 				continue
 			if is_tree:
 				var k := Vector2i(floori(x / spacing), floori(z / spacing))
@@ -121,25 +195,15 @@ static func _scatter(d: CityData, spec: Dictionary, plan: Array, blocked: Dictio
 			var ck := Vector2i(floori(x / cell), floori(z / cell))
 			if not cells.has(ck):
 				var arr: Array = []
-				for v in variants.size():
+				for v in n_variants:
 					arr.append([])
 				cells[ck] = arr
-			((cells[ck] as Array)[rng.randi() % variants.size()] as Array).append(
+			((cells[ck] as Array)[rng.randi() % n_variants] as Array).append(
 				Transform3D(b, Vector3(x, d.height(x, z) + y_off * s, z)))
-			total += 1
-	for ck: Vector2i in cells:
-		var buckets: Array = cells[ck]
-		for v in variants.size():
-			var xfs: Array = buckets[v]
-			if xfs.is_empty():
-				continue
-			sc._emit(spec, v, variants[v], xfs, false, ck.x, ck.y)
-			if far_variants.size() > v and far_variants[v] != null:
-				sc._emit(spec, v, far_variants[v], xfs, true, ck.x, ck.y)
-	return total
+	return cells
 
 
-## Building footprints bucketed per 32 m cell (bounding rect grown 2 m for trees, exact polygon for grass).
+## Building footprints bucketed per 64 m cell (bounding rect grown 2 m for trees, exact polygon for grass).
 static func _building_grid(d: CityData) -> Dictionary:
 	var grid := {}
 	for b: Dictionary in d.buildings:
@@ -152,8 +216,8 @@ static func _building_grid(d: CityData) -> Dictionary:
 		for v in poly:
 			bb = bb.expand(v)
 		bb = bb.grow(2.0)
-		for cx in range(floori(bb.position.x / CELL), floori(bb.end.x / CELL) + 1):
-			for cz in range(floori(bb.position.y / CELL), floori(bb.end.y / CELL) + 1):
+		for cx in range(floori(bb.position.x / 64.0), floori(bb.end.x / 64.0) + 1):
+			for cz in range(floori(bb.position.y / 64.0), floori(bb.end.y / 64.0) + 1):
 				var k := Vector2i(cx, cz)
 				if not grid.has(k):
 					grid[k] = []
@@ -162,7 +226,7 @@ static func _building_grid(d: CityData) -> Dictionary:
 
 
 static func _in_building(p: Vector2, grid: Dictionary, loose: bool) -> bool:
-	var k := Vector2i(floori(p.x / CELL), floori(p.y / CELL))
+	var k := Vector2i(floori(p.x / 64.0), floori(p.y / 64.0))
 	if not grid.has(k):
 		return false
 	for e: Array in grid[k]:

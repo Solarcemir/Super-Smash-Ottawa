@@ -15,6 +15,11 @@ var aggro_range := 30.0          ## other NPCs
 var player_range := 14.0         ## players (unless they hit us first)
 var hates: Array[String] = []    ## character ids to pick first (Carney -> trump)
 var bounds := Rect2()            ## map rectangle (x, z); empty = no limit
+## Stay where the players are (free-roaming NPCs only): fights happen on screen, not across the city.
+var follow_radius := 35.0        ## wander around the nearest player within this
+var leash_players := 70.0        ## farther than this from every player: walk back toward them
+var calm_range := 90.0           ## farther than this from every player: no fighting (nobody would see it)
+var teleport_range := 200.0      ## farther than this: reappear off-camera ~40 m from a player
 
 var _target: Fighter
 var _wander := Vector3.INF
@@ -38,8 +43,15 @@ func _physics_process(dt: float) -> void:
 	_think -= dt
 	if _think <= 0.0:
 		_think = 0.25 + randf() * 0.15
+		_anchor = _nearest_player(me)
+		if _anchor and home == Vector3.INF and _anchor.global_position.distance_to(me) > teleport_range:
+			_reappear_near(_anchor)
+			me = fighter.global_position
 		_pick_target(me)
-		if _target == null and (_wander == Vector3.INF or _flat(_wander - me).length() < 4.0):
+		var far := _anchor != null and home == Vector3.INF and _anchor.global_position.distance_to(me) > leash_players
+		if far:
+			_wander = _anchor.global_position  # catch up with the players
+		elif _target == null and (_wander == Vector3.INF or _flat(_wander - me).length() < 4.0):
 			_wander = _random_point(me)
 		# Stuck (wall, building): super-jump and try another way.
 		if _flat(me - _last_pos).length() < 0.6:
@@ -90,7 +102,39 @@ func _fight(me: Vector3) -> Dictionary:
 	return inp
 
 
+var _anchor: Fighter  ## nearest human player (refreshed every think)
+
+
+func _nearest_player(me: Vector3) -> Fighter:
+	var best: Fighter = null
+	for n in get_tree().get_nodes_in_group("fighter"):
+		var f := n as Fighter
+		if f and not f.is_npc and not f.ko and (best == null or f.global_position.distance_to(me) < best.global_position.distance_to(me)):
+			best = f
+	return best
+
+
+## Teleport (host owns NPC movement; remote copies snap on jumps > 8 m) behind/beside the player, on the ground.
+func _reappear_near(p: Fighter) -> void:
+	var back := p.global_basis.z  # behind the player's facing = usually off-camera
+	var dir := (back + p.global_basis.x * randf_range(-1.0, 1.0)).normalized()
+	var spot := p.global_position + dir * randf_range(35.0, 45.0)
+	var hit := fighter.get_world_3d().direct_space_state.intersect_ray(
+		PhysicsRayQueryParameters3D.create(spot + Vector3.UP * 80.0, spot + Vector3.DOWN * 80.0, 1))
+	if hit:
+		spot = (hit.position as Vector3) + Vector3.UP * 0.3
+	fighter.global_position = spot
+	fighter.velocity = Vector3.ZERO
+	fighter.reset_physics_interpolation()
+	_wander = Vector3.INF
+	_target = null
+
+
 func _pick_target(me: Vector3) -> void:
+	# Far from every player: no fights (saves the CPU/GPU of effects nobody sees).
+	if home == Vector3.INF and _anchor and _anchor.global_position.distance_to(me) > calm_range:
+		_target = null
+		return
 	# Revenge first: whoever hit us in the last 4 s.
 	if fighter.last_hit_by != "" and Time.get_ticks_msec() - fighter.last_hit_ms < 4000:
 		var att := fighter.get_parent().get_node_or_null(NodePath(fighter.last_hit_by)) as Fighter
@@ -124,6 +168,11 @@ func _in_leash(f: Fighter) -> bool:
 
 
 func _random_point(me: Vector3) -> Vector3:
+	if home == Vector3.INF and _anchor:  # roam around the nearest player
+		var a0 := randf() * TAU
+		var c0 := _anchor.global_position + Vector3(cos(a0), 0.0, sin(a0)) * randf_range(10.0, follow_radius)
+		if bounds.size == Vector2.ZERO or bounds.grow(-15.0).has_point(Vector2(c0.x, c0.z)):
+			return c0
 	if home != Vector3.INF:
 		var a := randf() * TAU
 		return home + Vector3(cos(a), 0.0, sin(a)) * randf_range(4.0, leash * 0.4)

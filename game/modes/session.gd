@@ -168,6 +168,8 @@ func _rpc_spawn(pid: int, char_id: String, xf: Transform3D) -> void:
 		feed.set_tracking(f, null)
 		if hud and hud.has_method("bind_fighter"):
 			hud.call("bind_fighter", f)
+		# Shader warm-up under the ground in front of the camera: no first-ability hitch mid-fight.
+		Fx.prewarm(world_root, xf.origin - xf.basis.z * 6.0 + Vector3.DOWN * 0.6)
 
 
 func _on_player_left(pid: int) -> void:
@@ -280,7 +282,7 @@ func _spawn_npcs(args: Dictionary) -> void:
 			pool.append(id)
 	pool.shuffle()
 	for i in mini(int(args.get("npcs", "4")), pool.size()):
-		_spawn_npc(CARNEY_KEY - 1 - i, pool[i], _respawns[randi() % _respawns.size()])
+		_spawn_npc(CARNEY_KEY - 1 - i, pool[i], _spawns[(i + 4) % _spawns.size()])  # near the players (start ring)
 
 
 func _spawn_npc(key: int, char_id: String, xf: Transform3D) -> void:

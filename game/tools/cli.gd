@@ -235,8 +235,21 @@ func _bench_step(delta: float) -> void:
 			_gpu[key].append(RenderingServer.viewport_get_measured_render_time_gpu(v.get_viewport_rid()))
 	_draws.append(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 	_prims.append(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
+	_proc.append(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
+	_phys.append(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0)
 	if _bench_t >= _bench_len + 2.0:
 		_finish_bench()
+
+
+var _proc := PackedFloat32Array()
+var _phys := PackedFloat32Array()
+
+
+func _feed_scale() -> float:
+	for v in get_tree().root.find_children("*", "SubViewport", true, false):
+		if (v as SubViewport).scaling_3d_mode != Viewport.SCALING_3D_MODE_BILINEAR or (v as SubViewport).scaling_3d_scale < 1.0:
+			return snappedf((v as SubViewport).scaling_3d_scale, 0.01)
+	return 1.0
 
 
 static func _avg(a: PackedFloat32Array) -> float:
@@ -277,6 +290,10 @@ func _finish_bench() -> void:
 		"gpu_ms_avg": gpu,
 		"draw_calls_avg": int(_avg(_draws)),
 		"primitives_avg": int(_avg(_prims)),
+		"cpu_process_ms_avg": snappedf(_avg(_proc), 0.01),   # scripts + scene _process (main thread)
+		"cpu_physics_ms_avg": snappedf(_avg(_phys), 0.01),   # _physics_process + physics step
+		"nodes": int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
+		"render_scale": _feed_scale(),
 		"vram_mb": int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0),
 		"texture_mb": int(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0),
 		"static_mem_mb": int(Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0),

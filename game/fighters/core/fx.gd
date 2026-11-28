@@ -280,3 +280,32 @@ static func sound(parent: Node, id: StringName, pos: Vector3, volume_db := 0.0) 
 		anchor.queue_free()
 	else:
 		p.finished.connect(anchor.queue_free)
+
+
+## Compiles every effect's shaders up front (the first use of each would otherwise hitch mid-fight):
+## spawns one of each at `pos` — put it just under the ground in front of the camera — and lets them die.
+static func prewarm(parent: Node, pos: Vector3) -> void:
+	var c := Color(1.0, 0.5, 0.2)
+	burst(parent, pos, c, 8, 6.0, 0.3, 0.3, 0.0)
+	burst(parent, pos, c, 8, 6.0, 0.3, 0.3, -9.0, 180.0)
+	burst(parent, pos, c, 8, 6.0, 0.3, 0.3, 0.0, 40.0, Vector3.FORWARD)
+	ring(parent, pos, c, 2.0, 0.3)
+	ring(parent, pos, c, 2.0, 0.3, 0.2, Basis(Vector3.RIGHT, PI * 0.5))
+	beam(parent, pos, pos + Vector3.FORWARD, c, 0.1, 0.3, 3.0)
+	explosion(parent, pos, c, 2.0, Color.WHITE)
+	flash(parent, pos, c, 2.0, 3.0, 0.2)
+	hit_spark(parent, pos, c, 50.0)
+	text_pop(parent, pos, "!", c, 40, 0.3)
+	var o := orb(parent, pos, c, 0.3, 2.0)
+	_free_after(o, 0.4)
+	var dark := orb(parent, pos, Color(0.05, 0.04, 0.03, 0.8), 0.5, 0.0, 0.8)
+	_free_after(dark, 0.4)
+	var holder := Node3D.new()
+	parent.add_child(holder)
+	holder.global_position = pos
+	trail(holder, c, 10, 0.2, 0.3)
+	var box := MeshInstance3D.new()
+	box.mesh = BoxMesh.new()
+	box.material_override = solid_material(c, 0.2)
+	holder.add_child(box)
+	_free_after(holder, 0.5)
