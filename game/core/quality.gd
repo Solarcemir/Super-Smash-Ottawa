@@ -58,7 +58,6 @@ static func apply(preset: String, feed: Node) -> void:
 	RenderingServer.positional_soft_shadow_filter_set_quality(p.shadow_soft)
 	RenderingServer.environment_set_ssao_quality(p.ssao, p.ssao_half, 0.5, 2, 50.0, 300.0)
 	RenderingServer.environment_set_ssil_quality(p.ssil, p.ssil_half, 0.5, 4, 50.0, 300.0)
-	RenderingServer.environment_set_ssr_roughness_quality(p.ssr)
 	RenderingServer.environment_set_sdfgi_ray_count(p.sdfgi_rays)
 	RenderingServer.environment_set_sdfgi_frames_to_converge(p.sdfgi_converge)
 	RenderingServer.environment_set_volumetric_fog_volume_size(p.fog_size, p.fog_depth)

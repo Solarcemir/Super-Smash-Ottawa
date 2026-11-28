@@ -1,0 +1,190 @@
+extends Node3D
+## Automated checks of the fighter contracts (docs/ARCHITECTURE.md) on a flat test ground, offline.
+## Run: bash tools/godot.sh run res://fighters/core/test/core_tests.tscn --resolution 960x540
+## Writes ../shots/fighter_core_tests.json and prints PASS/FAIL per check.
+
+const FIGHTER := preload("res://fighters/core/fighter.tscn")
+const PUNCH := preload("res://fighters/core/test/test_punch.tscn")
+
+var results: Array[Dictionary] = []
+
+
+func _ready() -> void:
+	_build_world()
+	await _frames(3)
+	await _test_jump()
+	await _test_air_jump()
+	await _test_glide()
+	await _test_dash()
+	await _test_step_up()
+	await _test_cast_hit_cooldown()
+	await _test_ko()
+	var ok := results.all(func(r: Dictionary) -> bool: return r.pass)
+	var out := ProjectSettings.globalize_path("res://").path_join("../shots/fighter_core_tests.json").simplify_path()
+	DirAccess.make_dir_recursive_absolute(out.get_base_dir())
+	var f := FileAccess.open(out, FileAccess.WRITE)
+	f.store_string(JSON.stringify({"all_pass": ok, "results": results}, "  "))
+	f.close()
+	print("[core-tests] %s -> %s" % ["ALL PASS" if ok else "FAILURES", out])
+	get_tree().quit(0 if ok else 1)
+
+
+func _check(test_name: String, passed: bool, info: Dictionary) -> void:
+	results.append({"name": test_name, "pass": passed, "info": info})
+	print("[core-tests] %s %s %s" % ["PASS" if passed else "FAIL", test_name, info])
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await get_tree().physics_frame
+
+
+func _build_world() -> void:
+	var ground := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(400.0, 1.0, 400.0)
+	cs.shape = box
+	cs.position.y = -0.5
+	ground.add_child(cs)
+	add_child(ground)
+	var step := StaticBody3D.new()  # 0.3 m curb at z = -8 .. -12
+	var cs2 := CollisionShape3D.new()
+	var box2 := BoxShape3D.new()
+	box2.size = Vector3(6.0, 0.3, 4.0)
+	cs2.shape = box2
+	cs2.position = Vector3(40.0, 0.15, -10.0)
+	step.add_child(cs2)
+	add_child(step)
+	var cam := Camera3D.new()
+	cam.position = Vector3(0.0, 10.0, 25.0)
+	add_child(cam)
+	cam.look_at(Vector3.ZERO)
+
+
+func _fighter(at: Vector3, with_ability := false) -> Fighter:
+	var d := CharacterDef.new()
+	if with_ability:
+		var ab := AbilityDef.new()
+		ab.id = &"test_punch"
+		ab.cooldown = 1.0
+		ab.cast_time = 0.05
+		ab.damage = 100.0
+		ab.knockback = 12.0
+		ab.effect_scene = PUNCH
+		d.abilities = [ab, ab, ab]
+	var f: Fighter = FIGHTER.instantiate()
+	f.setup(d, 1)
+	add_child(f)
+	f.global_position = at
+	f.reset_physics_interpolation()
+	return f
+
+
+func _test_jump() -> void:
+	var f := _fighter(Vector3(0, 0, 0))
+	await _frames(5)
+	f.set_virtual_input({"jump": true})
+	await _frames(2)
+	f.set_virtual_input({})
+	var top := 0.0
+	for i in 150:
+		await get_tree().physics_frame
+		top = maxf(top, f.global_position.y)
+	_check("super_jump_height", top >= 18.0, {"max_y": snappedf(top, 0.1)})
+	f.queue_free()
+
+
+func _test_air_jump() -> void:
+	var f := _fighter(Vector3(10, 0, 0))
+	await _frames(5)
+	f.set_virtual_input({"jump": true})
+	await _frames(2)
+	f.set_virtual_input({})
+	while f.velocity.y > 0.0:
+		await get_tree().physics_frame
+	var apex1 := f.global_position.y
+	f.set_virtual_input({"jump": true})
+	await _frames(2)
+	f.set_virtual_input({})
+	var top := apex1
+	for i in 120:
+		await get_tree().physics_frame
+		top = maxf(top, f.global_position.y)
+	_check("air_jump", top > apex1 + 5.0, {"apex1": snappedf(apex1, 0.1), "apex2": snappedf(top, 0.1)})
+	f.queue_free()
+
+
+func _test_glide() -> void:
+	var f := _fighter(Vector3(20, 0, 0))
+	await _frames(5)
+	f.set_virtual_input({"jump": true})
+	await _frames(2)
+	f.set_virtual_input({})
+	while f.velocity.y > -1.0:
+		await get_tree().physics_frame
+	f.set_virtual_input({"jump": true})  # held: glide (the air jump is consumed on the press)
+	await _frames(60)
+	var fall := -f.velocity.y
+	_check("glide_fall_speed", fall <= Fighter.GLIDE_FALL_SPEED + 0.5, {"fall_speed": snappedf(fall, 0.01)})
+	f.queue_free()
+
+
+func _test_dash() -> void:
+	var f := _fighter(Vector3(30, 0, 0))
+	await _frames(5)
+	f.set_virtual_input({"move": Vector2(0, -1), "dash": true, "look_yaw": 0.0})
+	var peak := 0.0
+	for i in 8:
+		await get_tree().physics_frame
+		peak = maxf(peak, Vector2(f.velocity.x, f.velocity.z).length())
+	_check("dash_speed", peak >= 20.0, {"peak": snappedf(peak, 0.1)})
+	f.queue_free()
+
+
+func _test_step_up() -> void:
+	var f := _fighter(Vector3(40, 0, -4))
+	await _frames(5)
+	f.set_virtual_input({"move": Vector2(0, -1), "look_yaw": 0.0})
+	var top := 0.0
+	for i in 90:  # walks over the 0.3 m step (z -8..-12) and off the far side
+		await get_tree().physics_frame
+		if f.global_position.z < -8.5 and f.global_position.z > -11.5:
+			top = maxf(top, f.global_position.y)
+	_check("step_up_30cm", top > 0.25 and f.global_position.z < -12.0,
+		{"max_y_on_step": snappedf(top, 0.01), "end_z": snappedf(f.global_position.z, 0.1)})
+	f.queue_free()
+
+
+func _test_cast_hit_cooldown() -> void:
+	var a := _fighter(Vector3(60, 0, 0), true)
+	var v := _fighter(Vector3(60, 0, -1.6))
+	await _frames(5)
+	var casts := [0]
+	a.ability_cast.connect(func(_s: int) -> void: casts[0] += 1)
+	a.set_virtual_input({"basic": true, "aim_point": v.global_position})
+	await _frames(40)  # held for 0.66 s: cooldown 1 s must allow only one cast
+	a.set_virtual_input({})
+	await _frames(20)
+	var knock := Vector2(v.velocity.x, v.velocity.z).length() + v.global_position.distance_to(Vector3(60, 0, -1.6))
+	_check("cast_hits_victim", v.hp < v.def.max_hp and v.percent > 0.0 and knock > 1.0,
+		{"hp": v.hp, "percent": v.percent, "moved_or_vel": snappedf(knock, 0.1)})
+	_check("cooldown_blocks_spam", casts[0] == 1, {"casts": casts[0]})
+	a.queue_free()
+	v.queue_free()
+
+
+func _test_ko() -> void:
+	var a := _fighter(Vector3(80, 0, 0), true)
+	var v := _fighter(Vector3(80, 0, -1.6))
+	v.hp = 50.0
+	await _frames(5)
+	var kos := [0]
+	v.knocked_out.connect(func(_by: int) -> void: kos[0] += 1)
+	a.set_virtual_input({"basic": true, "aim_point": v.global_position})
+	await _frames(20)
+	a.set_virtual_input({})
+	await _frames(5)
+	_check("ko_at_zero_hp", v.ko and kos[0] == 1, {"ko": v.ko, "signals": kos[0]})
+	a.queue_free()
+	v.queue_free()

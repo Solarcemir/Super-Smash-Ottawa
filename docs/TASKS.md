@@ -21,7 +21,7 @@ holds (`--bench`), assets declared, PR merged into `main`.
 
 ---
 ## M0 — Foundation (do first; unblocks everything)
-- [ ] **T0.1 (A) Contracts + project setup** — `fighters/core/` stubs of every class in ARCHITECTURE
+- [x] **T0.1 (A) Contracts + project setup** — `fighters/core/` stubs of every class in ARCHITECTURE
   (CharacterDef, AbilityDef, AbilityEffect, HitInfo, Hitbox, Fighter with movement only), input map +
   autoload `Net` in `project.godot`, `run/main_scene` = `res://ui/boot.tscn`, empty `modes/session.tscn`
   that loads Feed + Ottawa level and spawns one Fighter at the SpawnPoint.
@@ -29,7 +29,7 @@ holds (`--bench`), assets declared, PR merged into `main`.
 - [ ] **T0.2 (B) UI flow skeleton** — `ui/`: boot (flashing-lights/violence warning), main menu, lobby,
   character select (grid of 11 portraits, placeholders ok), results; wired to `Net` signals (use a stub
   `Net` until T0.3 lands). *Accept:* click through Menu → Host → Select → loads `modes/session.tscn`.
-- [ ] **T0.3 (A) Net session** — `net/`: host/join (ENet), UPnP + join code, players dict, character
+- [x] **T0.3 (A) Net session** — `net/`: host/join (ENet), UPnP + join code, players dict, character
   choice sync, `MultiplayerSpawner` of fighters in the session, movement sync.
   *Accept:* two instances on one PC (and two PCs on LAN) see each other running and jumping.
 - [ ] **T0.4 (B) Dummy fighter + first ability path** — `fighters/roster/dummy/` with 3 placeholder
@@ -37,6 +37,8 @@ holds (`--bench`), assets declared, PR merged into `main`.
   effects (hit spark, explosion, shockwave). *Accept:* abilities cast, show VFX on both peers.
 
 ## M1 — Playable 1v1 (LAN)
+> Already in place from M0: cast path with host validation, host-side damage/percent/knockback, KO +
+> respawn, basic ActionCamera (orbit, zoom, collision, V first person, `add_trauma`). T1.1/T1.2 finish them.
 - [ ] **T1.1 (A) Combat core** — `fighters/core/`: request_cast → host validation → effect on all peers,
   cooldowns, hp/percent, knockback scaling, stun, dash, glide, KO + respawn (`modes/sandbox_mode.gd`),
   hitstop + camera shake. *Accept:* 1v1 dummy vs dummy on LAN, KOs counted on both screens.

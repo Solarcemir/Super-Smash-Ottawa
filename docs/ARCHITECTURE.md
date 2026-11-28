@@ -37,8 +37,10 @@ Naming: files `snake_case`, classes `PascalCase` (`class_name`), character ids l
 `ui/boot.tscn` (flash/violence warning) → `ui/main_menu.tscn` (Host / Join / Settings / Quit) →
 `ui/lobby.tscn` (players, join code) → `ui/character_select.tscn` → `modes/session.tscn`
 (Feed + Ottawa level + fighters + NPCs + HUD) → `ui/results.tscn`.
-`project.godot` `run/main_scene` = `res://ui/boot.tscn` (set in task T0.1). The old sandbox stays runnable:
-`bash tools/godot.sh run res://core/main.tscn -- --level=city --city=ottawa`.
+`run/main_scene` = `res://modes/launcher.tscn`: it opens `res://ui/boot.tscn` as soon as that file exists
+(Part B), otherwise the session directly. UI → game: `Net.host()/join()`, `Net.set_character(id)`, then
+`Net.start_session()` (host; offline it just loads the session). The old sandbox stays runnable with
+`--sandbox` / `--level=` / `--rig=` args, e.g. `bash tools/godot.sh run -- --level=city --city=ottawa`.
 
 ## Core contracts (GDScript signatures — implement exactly)
 ```gdscript
@@ -50,8 +52,8 @@ class_name CharacterDef extends Resource          # fighters/core/character_def.
 @export var aura_color: Color                      # signature VFX colour
 @export var max_hp := 1000.0
 @export var weight := 1.0                          # knockback resistance
-@export var move_speed := 7.0
-@export var jump_velocity := 22.0                  # super jump (rooftops ~20-25 m)
+@export var move_speed := 8.0
+@export var jump_velocity := 36.0                  # with Fighter.GRAVITY 30: ~21 m jump, ~34 m with air jump
 @export var air_jumps := 1
 @export var abilities: Array[AbilityDef] = []      # exactly 3: [BASIC, POWER, ULTIMATE]
 
@@ -82,8 +84,10 @@ var knockback := Vector3.ZERO                      # direction * strength (scale
 var stun := 0.0
 
 class_name Hitbox extends Area3D                  # fighters/core/hitbox.gd
-# Collision layer 7 (projectile/attack); detects fighters' hurtboxes. Only acts when
-# multiplayer.is_server(); calls Fighter.apply_hit(info) on the victim (host -> RPC to all).
+# Collision layer 7 (attack); detects fighter BODIES directly (layers 3 player, 5 npc), each victim once.
+# Only acts when multiplayer.is_server(); calls Fighter.apply_hit(info) (host -> RPC to all).
+# Create them with AbilityEffect.make_hitbox(shape, local_xform, active_time, knock_dir).
+# Example effect: fighters/core/test/test_punch.gd.
 
 class_name Fighter extends CharacterBody3D        # fighters/core/fighter.gd
 signal damaged(amount: float, info: HitInfo)
@@ -120,17 +124,29 @@ Old sandbox actions (`reset_rig` R, `switch_rig` Tab, `cycle_look` L) stay but a
 sandbox scene; in sessions use the actions above.
 
 ## Multiplayer model (Godot high-level MP, ENet)
-- `Net` autoload (`net/net.gd`): `host(port := 7777)`, `join(address: String, port := 7777)`, `leave()`,
-  `players: Dictionary` {peer_id: {name, character_id, ready}}, signals `player_joined`, `player_left`,
-  `players_changed`, `session_started`. Host tries **UPnP** port mapping; the lobby shows a **join code**
-  (base32 of ip:port) to copy/paste. Internet fallback without port forwarding: both players on
-  Tailscale/ZeroTier and join by that IP.
-- Authority: each peer owns **its own fighter's movement** (`set_multiplayer_authority(peer_id)`) and
-  replicates it with a `MultiplayerSynchronizer` (position, rotation, velocity, anim state) at ~30 Hz.
+- `Net` autoload (`net/net.gd`, implemented): `host(port := 7777)`, `join(address_or_code, port := 7777)`,
+  `leave()`, `set_player_name(n)`, `set_character(id)`, `set_ready(b)`, `start_session()` (host),
+  `report_loaded()`, `is_online()`, `is_host()`, `is_loaded(pid)`, `character_of(pid)`;
+  `players: Dictionary` {peer_id: {name, character_id, ready, loaded}}; `lan_code`, `internet_code`;
+  signals `player_joined`, `player_left`, `players_changed`, `connected`, `connection_failed(reason)`,
+  `session_started`, `peer_loaded` (host), `codes_changed`. Host tries **UPnP** (background thread,
+  removed on exit; `--no-upnp` disables it); join codes look like `XXXXX-XXXXX` (ip:port in base32).
+  Internet fallback without UPnP: forward UDP 7777, or both players on Tailscale/ZeroTier and join by IP.
+- Authority: each peer owns **its own fighter's movement** (`set_multiplayer_authority(peer_id)`; NPCs =
+  host). The owner streams `Fighter._net_state(pos, yaw, vel)` (unreliable RPC, ~30 Hz) only to peers
+  whose session finished loading (`Net.is_loaded`); remote copies ease toward it.
   The **host** owns hp/percent/KOs, NPCs, breakables, props, weather and the match clock.
-- Abilities: the owner calls `Fighter.request_cast(slot, aim_point)` → RPC to host → host validates
-  cooldown → RPC `call_local` to all: spawn `effect_scene` + `start()`. Damage only on the host.
-- `MultiplayerSpawner` under the session world root spawns fighters/NPCs by character id.
+- Abilities (implemented in `fighter.gd`): owner presses a slot → local cooldown prediction →
+  `_request_cast` RPC to the host (checks the sender owns the fighter) → host `_do_cast` RPC to all →
+  every peer waits `cast_time`, spawns `effect_scene` next to the fighter and calls `start()`.
+  Hitboxes only act on the host → `Fighter.apply_hit` → `_receive_hit` RPC to all (hp/percent on all,
+  knockback velocity on the owner). KO: `knocked_out` signal; host respawns via `respawn_at()`.
+- Spawning (implemented in `modes/session.gd`): each peer calls `Net.report_loaded()` when its session
+  scene is ready; the host then RPCs `_rpc_spawn(pid, character_id, xform)` to everyone and sends all
+  existing fighters to the newcomer. No MultiplayerSpawner/Synchronizer (explicit RPCs are easier to
+  reason about across scene loads).
+- Quick tests without the UI: `--host`, `--join=<ip or code>`, `--character=<id>`, `--no-upnp`,
+  `--demo-move` (local fighter walks/jumps by itself), `--net-report` (prints where each peer sees everyone).
 - World is deterministic from data (Ottawa `city.json`, fixed seeds): never replicate static geometry.
 - Test two instances by running the Godot binary directly (tools/godot.sh's lock allows one at a time):
   `$GODOT --path game -- --host` and `$GODOT --path game -- --join=127.0.0.1`.

@@ -48,7 +48,16 @@ Miami data is an old test; don't spend effort on other cities.
   `--cam=bench:0.4|spawn|at:x,y,z,yaw`, `--bench=15 --out=../shots/b.json`, `--edge-test=8`, `--look=`,
   `--profile=`, `--quality=`. Tool args only exist in tool mode; plain game args never auto-quit.
 - Contact sheets: `python -I tools/contact_sheet.py shots/sheet.png --width 640 a.png b.png`.
-- Tests (must stay green): physics playground, Ottawa city tests, edge test — commands in README.
+- Tests (must stay green): physics playground, Ottawa city tests, edge test — commands in README — plus
+  the fighter contracts: `bash tools/godot.sh run res://fighters/core/test/core_tests.tscn --resolution 960x540`
+  (8 checks: jump, air jump, glide, dash, step-up, cast→hit, cooldown, KO).
+- Play the brawler without the UI: `bash tools/godot.sh run -- --session --character=santa`.
+  Two instances (multiplayer) — run the binary directly (the lock allows one): host
+  `tools/godot/Godot_v4.7.2-stable_win64_console.exe --path game -- --host --no-upnp --demo-move --net-report`,
+  client `... --path game -- --join=127.0.0.1 --no-upnp --character=tungtung --net-report`.
+- Writing an ability: copy the pattern of `fighters/core/test/test_punch.gd` (extends AbilityEffect,
+  `super.start(...)`, then visuals + `make_hitbox(...)`), make a scene with it as root, and point the
+  AbilityDef's `effect_scene` at it inside the character's `character.tres`.
 
 ## Code rules
 - GDScript with **static types**. Variant-inference warnings are treated as **errors** here: write

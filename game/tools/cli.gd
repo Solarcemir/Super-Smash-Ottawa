@@ -46,7 +46,12 @@ func _ready() -> void:
 	if args.has("bench") or args.has("novsync"):
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	_bench_len = float(args.get("bench", "0"))
-	# Let the scene finish loading before we touch it.
+	# Let the scene finish loading before we touch it (the launcher switches scenes on its first frame).
+	await get_tree().process_frame
+	var guard := 0
+	while guard < 600 and (get_tree().current_scene == null or get_tree().current_scene.name == "Launcher"):
+		guard += 1
+		await get_tree().process_frame
 	await get_tree().process_frame
 	await get_tree().process_frame
 	if args.has("signal"):
