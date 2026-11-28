@@ -1,8 +1,49 @@
-[gd_resource type="Resource" script_class="CharacterDef" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="CharacterDef" load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://fighters/core/character_def.gd" id="1_def"]
 [ext_resource type="PackedScene" path="res://fighters/roster/grinch/model.glb" id="2_model"]
 [ext_resource type="Texture2D" path="res://fighters/roster/grinch/portrait.png" id="3_portrait"]
+[ext_resource type="Script" path="res://fighters/core/ability_def.gd" id="4_ab"]
+[ext_resource type="PackedScene" path="res://fighters/roster/grinch/grinch_fx.tscn" id="5_fx"]
+
+[sub_resource type="Resource" id="Ab_0"]
+script = ExtResource("4_ab")
+id = &"grinch_claws"
+display_name = "Grabby Claws"
+slot = 0
+cooldown = 0.4
+cast_time = 0.05
+damage = 40.0
+knockback = 6.0
+stun = 0.0
+effect_scene = ExtResource("5_fx")
+description = "Claw swipes that steal an ornament (+10 hp)."
+
+[sub_resource type="Resource" id="Ab_1"]
+script = ExtResource("4_ab")
+id = &"grinch_steal"
+display_name = "Stole Your Christmas"
+slot = 1
+cooldown = 10.0
+cast_time = 0.1
+damage = 70.0
+knockback = 10.0
+stun = 0.0
+effect_scene = ExtResource("5_fx")
+description = "Dashes through a target, puts their Power on cooldown and borrows it once."
+
+[sub_resource type="Resource" id="Ab_2"]
+script = ExtResource("4_ab")
+id = &"grinch_heart"
+display_name = "Heart Grew Three Sizes"
+slot = 2
+cooldown = 60.0
+cast_time = 0.3
+damage = 90.0
+knockback = 22.0
+stun = 0.0
+effect_scene = ExtResource("5_fx")
+description = "Grows huge for 8 s with heart-shaped stomps, then heals 200."
 
 [resource]
 script = ExtResource("1_def")
@@ -16,6 +57,7 @@ weight = 1.0
 move_speed = 9.0
 jump_velocity = 36.0
 air_jumps = 1
+abilities = Array[ExtResource("4_ab")]([SubResource("Ab_0"), SubResource("Ab_1"), SubResource("Ab_2")])
 anim_basic = Array[StringName]([&"Punch_Jab", &"Punch_Cross"])
 anim_power = &"Roll"
 anim_ultimate = &"Sword_Attack"

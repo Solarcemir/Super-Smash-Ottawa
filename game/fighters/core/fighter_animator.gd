@@ -92,7 +92,7 @@ func _process(_dt: float) -> void:
 		_lock_until = 0.0  # respawned
 	if _now() < _lock_until:
 		return
-	var authority := fighter.is_multiplayer_authority()
+	var authority := fighter.is_local()
 	var v := fighter.velocity if authority else fighter.net_vel
 	var horiz := Vector2(v.x, v.z).length()
 	var on_floor := fighter.is_on_floor() if authority else absf(v.y) < 0.6

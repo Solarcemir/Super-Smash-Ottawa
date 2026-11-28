@@ -1,8 +1,49 @@
-[gd_resource type="Resource" script_class="CharacterDef" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="CharacterDef" load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://fighters/core/character_def.gd" id="1_def"]
 [ext_resource type="PackedScene" path="res://fighters/roster/rudolph/model.glb" id="2_model"]
 [ext_resource type="Texture2D" path="res://fighters/roster/rudolph/portrait.png" id="3_portrait"]
+[ext_resource type="Script" path="res://fighters/core/ability_def.gd" id="4_ab"]
+[ext_resource type="PackedScene" path="res://fighters/roster/rudolph/rudolph_fx.tscn" id="5_fx"]
+
+[sub_resource type="Resource" id="Ab_0"]
+script = ExtResource("4_ab")
+id = &"rudolph_jab"
+display_name = "Antler Jab"
+slot = 0
+cooldown = 0.4
+cast_time = 0.05
+damage = 40.0
+knockback = 8.0
+stun = 0.0
+effect_scene = ExtResource("5_fx")
+description = "Two quick antler pokes."
+
+[sub_resource type="Resource" id="Ab_1"]
+script = ExtResource("4_ab")
+id = &"rudolph_beam"
+display_name = "Nose Beam"
+slot = 1
+cooldown = 8.0
+cast_time = 0.15
+damage = 30.0
+knockback = 4.0
+stun = 0.0
+effect_scene = ExtResource("5_fx")
+description = "The red nose fires a burning beam for 1 s that blinds."
+
+[sub_resource type="Resource" id="Ab_2"]
+script = ExtResource("4_ab")
+id = &"rudolph_sleigh"
+display_name = "Lead the Sleigh"
+slot = 2
+cooldown = 60.0
+cast_time = 0.4
+damage = 120.0
+knockback = 30.0
+stun = 0.0
+effect_scene = ExtResource("5_fx")
+description = "A stampede of reindeer charges down the street."
 
 [resource]
 script = ExtResource("1_def")
@@ -16,6 +57,7 @@ weight = 0.9
 move_speed = 10.0
 jump_velocity = 38.0
 air_jumps = 2
+abilities = Array[ExtResource("4_ab")]([SubResource("Ab_0"), SubResource("Ab_1"), SubResource("Ab_2")])
 anim_basic = Array[StringName]([&"Punch_Jab", &"Punch_Jab"])
 anim_power = &"Spell_Simple_Shoot"
 anim_ultimate = &"Sword_Attack"

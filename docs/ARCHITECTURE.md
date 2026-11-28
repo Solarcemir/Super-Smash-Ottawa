@@ -161,6 +161,23 @@ sandbox scene; in sessions use the actions above.
 - Test two instances by running the Godot binary directly (tools/godot.sh's lock allows one at a time):
   `$GODOT --path game -- --host` and `$GODOT --path game -- --join=127.0.0.1`.
 
+## Ability toolkit (fighters/core — use it for every character)
+- `Fx` (fx.gd): `burst`, `trail`, `flash`, `ring`, `orb`, `explosion`, `beam`/`set_beam`, `text_pop`,
+  `shake`, `hit_spark`, `glow_material`. Procedural, emissive (blooms with the scene glow), self-freeing.
+- `Projectile` (projectile.gd): `Projectile.spawn(world, from, velocity, caster, ability, radius)`;
+  options `gravity`, `homing_target`, `pierce`, `pull`, `extra`, `spin`, `on_impact(pos, hit)`. Moves on
+  every peer, damage on the host, stops on buildings, bounces off fighters with `reflect`.
+- `Hitbox.area(world, pos, radius, caster, ability, extra)` for explosions/stomps that must outlive the
+  effect node; `make_hitbox(...)` for attached hits (`rehit_interval` for multi-hit, `pull`, `extra`).
+- Statuses via `HitInfo.extra = {"status": {name: seconds}}` or `fighter.add_status(name, s)` on every
+  peer: `slow`, `stuck`, `freeze` (ice block), `mark` (+25% damage taken), `blind`, `zap` (sparks),
+  `reflect` (projectiles bounce, x2), `giant` (2.6x visual), `invisible` (hidden from other players).
+  Also `{"steal_power": true}`, `{"heal_attacker": hp}`.
+- Movement: `fighter.force_move(velocity, seconds)` for lunges, charges, zips (owner applies it).
+- Every hit already spawns a hit spark; KO and respawn have their own FX.
+- Reference implementations: `roster/{frosty,spiderman,grinch,rudolph,carney}/<id>_fx.gd` — one effect
+  scene per character, `match ability.id`; abilities are sub-resources in each `character.tres`.
+
 ## Session API for the HUD and UI (implemented in `modes/session.gd`, node `/root/Session`)
 - `local_fighter: Fighter` → `get_telemetry()`: hp, max_hp, percent, cooldowns[3], cooldown_max[3],
   ko, display_name, character_id, speed_ms. Ability names/icons: `local_fighter.def.abilities[i]`.

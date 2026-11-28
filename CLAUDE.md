@@ -24,7 +24,7 @@ Ask your human which part you are on if it isn't obvious. Never edit the other p
 | | **Part A — Luis** | **Part B — teammate** |
 |---|---|---|
 | Owns folders | `fighters/core/`, `net/`, `modes/`, `world/christmas/`, `looks/`, `world/city/*.gdshader*`, `project.godot`, `docs/ARCHITECTURE.md`, `factory/characters/{charkit,build}.py`, `roster/{grinch,rudolph,frosty,spiderman,carney}/` + their `specs/<id>.py` | `ui/`, `vfx/`, `npc/`, `audio/`, `roster/dummy/`, `roster/{santa,tungtung,cena,trump,kim,jensen}/` + their `specs/<id>.py` |
-| Character models (now) | Grinch ✓, Rudolph ✓, Frosty ✓, Spider-Elf ✓, Carney ✓ (drafts, in game with placeholder abilities) | **Santa, Tung Tung Tung Sahur, John Cena, Donald Trump, Kim Jong-un, Jensen Huang** — with charkit (`factory/characters/README.md`: `python tools/setup.py --blender`, copy `specs/_template.py`, build, check `shots/char_<id>.png`, then copy `roster/frosty/character.tres` as `roster/<id>/character.tres` and edit it; test with `bash tools/godot.sh run -- --session --character=<id> --dummy=frosty`) |
+| Character models + abilities | Grinch, Rudolph, Frosty, Spider-Elf, Carney: models ✓ + 3 abilities each with VFX ✓ (v1) | **Santa, Tung Tung Tung Sahur, John Cena, Donald Trump, Kim Jong-un, Jensen Huang** — with charkit (`factory/characters/README.md`: `python tools/setup.py --blender`, copy `specs/_template.py`, build, check `shots/char_<id>.png`, then copy `roster/frosty/character.tres` as `roster/<id>/character.tres` and edit it; test with `bash tools/godot.sh run -- --session --character=<id> --dummy=frosty`) |
 | M0 | T0.1 contracts + input map + session scene; T0.3 Net (host/join, UPnP, join code, spawn + sync) | T0.2 UI flow (boot warning, menu, lobby, character select, results) with a stub Net; T0.4 dummy fighter + first shared VFX |
 | M1 | T1.1 combat core (casts, cooldowns, percent/knockback, KO/respawn, hitstop); T1.2 action camera; T1.4 rig + animation library + anime toon shader | T1.3 HUD; T1.5 Santa + Tung Tung Tung Sahur |
 | M2 | T2.4 Christmas + snow Ottawa; T2.1 roster part A | T2.2 roster part B; T2.3 NPC AI + Carney at Parliament; T2.5 audio |
@@ -56,7 +56,9 @@ Miami data is an old test; don't spend effort on other cities.
   Two instances (multiplayer) — run the binary directly (the lock allows one): host
   `tools/godot/Godot_v4.7.2-stable_win64_console.exe --path game -- --host --no-upnp --demo-move --net-report`,
   client `... --path game -- --join=127.0.0.1 --no-upnp --character=tungtung --net-report`.
-- Writing an ability: copy the pattern of `fighters/core/test/test_punch.gd` (extends AbilityEffect,
+- Writing abilities: read ARCHITECTURE "Ability toolkit" (Fx, Projectile, Hitbox.area, statuses,
+  force_move) and copy a finished character, e.g. `roster/frosty/frosty_fx.gd` + its `character.tres`.
+  Minimal pattern: `fighters/core/test/test_punch.gd` (extends AbilityEffect,
   `super.start(...)`, then visuals + `make_hitbox(...)`), make a scene with it as root, and point the
   AbilityDef's `effect_scene` at it inside the character's `character.tres`.
 

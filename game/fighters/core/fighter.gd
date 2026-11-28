@@ -36,6 +36,86 @@ var hitstop_left := 0.0       ## brief freeze on hits (attacker and victim) for 
 var last_hit_by := ""         ## node name of the last fighter that hit us (KO credit for falls)
 var last_hit_ms := 0
 var _protect_left := 0.0      ## spawn protection
+## Status effects (seconds left), applied on every peer from HitInfo.extra or by the fighter's own
+## ability effects: slow, stuck, freeze, mark, blind, zap, reflect, giant, invisible.
+var statuses: Dictionary = {}
+var _borrowed_power: AbilityDef  ## Grinch's "Stole Your Christmas": next Power cast uses this
+var _ice: MeshInstance3D
+
+
+func has_status(s: String) -> bool:
+	return float(statuses.get(s, 0.0)) > 0.0
+
+
+func add_status(s: String, seconds: float) -> void:
+	statuses[s] = maxf(float(statuses.get(s, 0.0)), seconds)
+
+
+func ability_for(slot: int) -> AbilityDef:
+	if slot == AbilityDef.Slot.POWER and _borrowed_power:
+		return _borrowed_power
+	return def.abilities[slot] if def.abilities.size() > slot else null
+
+
+## Grinch steal: the next Power cast is the stolen one, available right now.
+func borrow_power(ab: AbilityDef) -> void:
+	_borrowed_power = ab
+	_cooldowns[AbilityDef.Slot.POWER] = 0.0
+
+
+var _force_vel := Vector3.ZERO
+var _force_left := 0.0
+
+
+## Ability-driven movement (lunges, charges, web zips). Only the owner simulates movement, so this is a
+## no-op on other peers; effects call it on every peer and the owner applies it.
+func force_move(vel: Vector3, seconds: float) -> void:
+	if not is_local():
+		return
+	_force_vel = vel
+	_force_left = seconds
+	if absf(vel.y) > 0.01:
+		velocity.y = vel.y
+
+
+func _move_mult() -> float:
+	if has_status("freeze"):
+		return 0.0
+	var m := 1.0
+	if has_status("slow"):
+		m *= 0.5
+	if has_status("stuck"):
+		m *= 0.25
+	return m
+
+
+func _tick_statuses(dt: float) -> void:
+	for s in statuses.keys():
+		statuses[s] = float(statuses[s]) - dt
+		if float(statuses[s]) <= 0.0:
+			statuses.erase(s)
+	# Visible state: ice block while frozen, giant scale, invisibility for other players.
+	var frozen := has_status("freeze")
+	if frozen and _ice == null:
+		_ice = MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = Vector3(1.1, 2.1, 1.1)
+		_ice.mesh = box
+		_ice.position.y = 1.0
+		_ice.material_override = Fx.glow_material(Color(0.5, 0.85, 1.0, 0.45), 1.2)
+		add_child(_ice)
+		Fx.burst(get_parent(), global_position + Vector3.UP, Color(0.7, 0.9, 1.0), 25, 5.0, 0.3, 0.5)
+	elif not frozen and _ice != null:
+		Fx.burst(get_parent(), global_position + Vector3.UP, Color(0.75, 0.95, 1.0), 45, 9.0, 0.35, 0.6, -10.0)
+		_ice.queue_free()
+		_ice = null
+	var target_scale := 2.6 if has_status("giant") else 1.0
+	visual.scale = visual.scale.lerp(Vector3.ONE * target_scale, clampf(dt * 6.0, 0.0, 1.0))
+	if not is_local():
+		visual.visible = not has_status("invisible")
+	if has_status("zap") and randf() < dt * 8.0:
+		Fx.burst(get_parent(), global_position + Vector3(randf_range(-0.4, 0.4), randf_range(0.4, 1.8), randf_range(-0.4, 0.4)),
+			Color(0.5, 0.8, 1.0), 10, 7.0, 0.2, 0.18, 0.0)
 
 const HITSTOP_VICTIM := 0.08
 const MAX_KNOCKBACK := 45.0  ## m/s; Smash-style scaling, capped so a city block is the worst launch
@@ -80,6 +160,7 @@ func setup(p_def: CharacterDef, p_peer: int, p_npc := false) -> void:
 	_air_jumps_left = def.air_jumps
 	collision_layer = LAYER_NPC if is_npc else LAYER_PLAYER
 	set_multiplayer_authority(1 if is_npc else peer_id)
+	_auth_cache = -1
 	if is_node_ready():
 		_build_visual()
 	elif not ready.is_connected(_build_visual):
@@ -90,12 +171,23 @@ func set_virtual_input(input: Dictionary) -> void:
 	_input = input
 
 
+var _auth_cache := -1
+
+
+## True if this peer simulates this fighter (its owner; NPCs: the host). Cached: authority never changes
+## after setup, and asking the network every frame errors once a connection has closed.
+func is_local() -> bool:
+	if _auth_cache < 0:
+		_auth_cache = 1 if is_multiplayer_authority() else 0
+	return _auth_cache == 1
+
+
 func cooldown_left(slot: int) -> float:
 	return maxf(_cooldowns[slot], 0.0)
 
 
 func can_cast(slot: int) -> bool:
-	return not ko and def.abilities.size() > slot and def.abilities[slot] != null \
+	return not ko and ability_for(slot) != null and not has_status("freeze") \
 		and _cooldowns[slot] <= 0.0 and _cast_lock <= 0.0 and stun_left <= 0.0
 
 
@@ -122,11 +214,12 @@ func _physics_process(dt: float) -> void:
 	_cast_lock -= dt
 	stun_left -= dt
 	_dash_cd -= dt
+	_tick_statuses(dt)
 	if _protect_left > 0.0:
 		_protect_left -= dt
 		if _protect_left <= 0.0 and _dash_left <= 0.0:
 			invulnerable = false
-	if not is_multiplayer_authority():
+	if not is_local():
 		_follow_network(dt)
 		return
 	if ko:
@@ -193,7 +286,7 @@ func _move(dt: float) -> void:
 		velocity.y -= GRAVITY * dt
 		if jump and velocity.y < -GLIDE_FALL_SPEED:
 			velocity.y = -GLIDE_FALL_SPEED  # hold jump while falling = glide
-	if jump and not _jump_prev and stun_left <= 0.0:
+	if jump and not _jump_prev and stun_left <= 0.0 and _move_mult() > 0.3:
 		if on_floor:
 			velocity.y = def.jump_velocity
 		elif _air_jumps_left > 0:
@@ -201,7 +294,7 @@ func _move(dt: float) -> void:
 			_air_jumps_left -= 1
 	_jump_prev = jump
 
-	if bool(_input.get("dash", false)) and _dash_cd <= 0.0 and _dash_left <= 0.0 and stun_left <= 0.0:
+	if bool(_input.get("dash", false)) and _dash_cd <= 0.0 and _dash_left <= 0.0 and stun_left <= 0.0 and _move_mult() > 0.3:
 		_dash_dir = wish.normalized() if wish.length() > 0.1 else -global_basis.z
 		_dash_left = DASH_TIME
 		_dash_cd = DASH_COOLDOWN
@@ -213,10 +306,13 @@ func _move(dt: float) -> void:
 		_dash_left -= dt
 		if _dash_left <= 0.0 and _protect_left <= 0.0:
 			invulnerable = false
+	elif _force_left > 0.0:
+		hv = Vector3(_force_vel.x, 0.0, _force_vel.z)
+		_force_left -= dt
 	elif stun_left > 0.0:
 		hv = hv.move_toward(Vector3.ZERO, GROUND_ACCEL * 0.25 * dt)
 	else:
-		hv = hv.move_toward(wish * def.move_speed, (GROUND_ACCEL if on_floor else AIR_ACCEL) * dt)
+		hv = hv.move_toward(wish * def.move_speed * _move_mult(), (GROUND_ACCEL if on_floor else AIR_ACCEL) * dt)
 	velocity.x = hv.x
 	velocity.z = hv.z
 
@@ -262,8 +358,8 @@ var _aim_cache := Vector3.ZERO
 
 
 func _try_cast(slot: int, aim: Vector3) -> void:
-	_cooldowns[slot] = def.abilities[slot].cooldown  # predicted locally; the host re-checks
-	_cast_lock = def.abilities[slot].cast_time
+	_cooldowns[slot] = ability_for(slot).cooldown  # predicted locally; the host re-checks
+	_cast_lock = ability_for(slot).cast_time
 	_aim_cache = aim
 	_request_cast.rpc_id(1, slot, aim)
 
@@ -285,9 +381,13 @@ func _do_cast(slot: int, aim: Vector3) -> void:
 	var sender := multiplayer.get_remote_sender_id()
 	if sender != 0 and sender != 1:
 		return  # only the host broadcasts casts
-	var ab: AbilityDef = def.abilities[slot]
+	var ab: AbilityDef = ability_for(slot)
+	if ab == null:
+		return
+	if slot == AbilityDef.Slot.POWER and _borrowed_power:
+		_borrowed_power = null  # a stolen power is used once
 	_aim_cache = aim
-	if not is_multiplayer_authority():
+	if not is_local():
 		_cooldowns[slot] = ab.cooldown
 	ability_cast.emit(slot)
 	if ab.cast_time > 0.0:
@@ -317,19 +417,43 @@ func _receive_hit(d: Dictionary) -> void:
 	if sender != 0 and sender != 1:
 		return
 	var info := HitInfo.from_dict(d)
+	if has_status("mark"):
+		info.damage *= 1.25  # Santa's naughty list
 	hp = maxf(hp - info.damage, 0.0)
 	percent += info.damage * PERCENT_PER_DAMAGE
+	var st: Variant = info.extra.get("status", {})
+	if st is Dictionary:
+		for s in st:
+			add_status(str(s), float(st[s]))
+	var attacker: Fighter = null
+	if info.attacker_name != "":
+		attacker = get_parent().get_node_or_null(NodePath(info.attacker_name)) as Fighter
+	if attacker and info.extra.has("heal_attacker"):
+		attacker.hp = minf(attacker.hp + float(info.extra["heal_attacker"]), attacker.def.max_hp)
+	if info.extra.has("steal_power"):
+		_cooldowns[AbilityDef.Slot.POWER] = maxf(_cooldowns[AbilityDef.Slot.POWER], 8.0)
+		if attacker and def.abilities.size() > 1:
+			attacker.borrow_power(def.abilities[AbilityDef.Slot.POWER])
+	Fx.hit_spark(get_parent(), global_position + Vector3.UP * 1.1,
+		attacker.def.aura_color if attacker else Color(1, 0.9, 0.6), info.damage)
 	stun_left = maxf(stun_left, info.stun)
 	last_hit_by = info.attacker_name
 	last_hit_ms = Time.get_ticks_msec()
-	if is_multiplayer_authority():
+	if is_local():
 		var kb_scale := (1.0 + percent / 100.0) / maxf(def.weight, 0.1)
 		velocity += (info.knockback * kb_scale).limit_length(MAX_KNOCKBACK)
 		add_hitstop(HITSTOP_VICTIM)
 	damaged.emit(info.damage, info)
 	if hp <= 0.0 and not ko:
 		ko = true
+		_ko_fx()
 		knocked_out.emit(info.attacker_peer)
+
+
+func _ko_fx() -> void:
+	var p := global_position + Vector3.UP
+	Fx.explosion(get_parent(), p, def.aura_color, 3.0, Color(1, 1, 0.85))
+	Fx.text_pop(get_parent(), p + Vector3.UP * 1.5, "K.O.!", Color(1.0, 0.85, 0.2), 140)
 
 
 ## Name of the fighter that gets KO credit right now ("" if nobody hit us recently).
@@ -351,6 +475,7 @@ func _force_ko() -> void:
 	hp = 0.0
 	ko = true
 	velocity = Vector3.ZERO
+	_ko_fx()
 	knocked_out.emit(-1)
 
 
@@ -375,7 +500,11 @@ func _respawn(xform: Transform3D) -> void:
 	net_vel = Vector3.ZERO
 	invulnerable = true
 	_protect_left = SPAWN_PROTECT
+	statuses.clear()
+	_borrowed_power = null
 	reset_physics_interpolation()
+	Fx.burst(get_parent(), xform.origin + Vector3.UP, def.aura_color, 50, 6.0, 0.4, 0.9, 4.0, 25.0)
+	Fx.ring(get_parent(), xform.origin + Vector3.UP * 0.1, def.aura_color, 3.0, 0.5)
 
 
 # ---------------------------------------------------------------- visuals

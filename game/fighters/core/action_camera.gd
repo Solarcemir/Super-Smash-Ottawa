@@ -26,6 +26,7 @@ var _t := 0.0
 
 
 func _ready() -> void:
+	add_to_group("action_camera")  # Fx.shake() finds local cameras through this group
 	camera = Camera3D.new()
 	camera.fov = 72.0
 	camera.near = 0.05

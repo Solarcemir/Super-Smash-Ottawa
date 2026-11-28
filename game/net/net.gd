@@ -38,7 +38,9 @@ func _ready() -> void:
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	multiplayer.connected_to_server.connect(_on_connected_to_server)
 	multiplayer.connection_failed.connect(func() -> void: _fail("could not reach the host"))
-	multiplayer.server_disconnected.connect(func() -> void: _fail("the host left"))
+	multiplayer.server_disconnected.connect(func() -> void:
+		_fail("the host left")
+		leave())  # back to offline so the game keeps running cleanly
 
 
 func is_online() -> bool:

@@ -61,7 +61,7 @@ holds (`--bench`), assets declared, PR merged into `main`.
   for frosty + spiderman as the reference for everyone.
 - [ ] **T2.0 Models (both, charkit)** — A: `specs/{grinch,rudolph,frosty,spiderman,carney}.py` (first drafts done + character.tres, placeholder abilities);
   B: `specs/{santa,tungtung,cena,trump,kim,jensen}.py`. See `factory/characters/README.md`.
-- [ ] **T2.1 (A) Roster part A** — `roster/grinch`, `roster/rudolph`, `roster/frosty`, `roster/spiderman`
+- [x] **T2.1 (A) Roster part A** (v1: 15 abilities with VFX, see ARCHITECTURE "Ability toolkit"; web-swing passive still to do) — `roster/grinch`, `roster/rudolph`, `roster/frosty`, `roster/spiderman`
   (incl. web-swing), `roster/carney`.
 - [ ] **T2.2 (B) Roster part B** — `roster/cena`, `roster/trump`, `roster/kim`, `roster/jensen`.
 - [ ] **T2.3 (B) NPCs** — `npc/`: AIController (wander on sidewalks/roofs, detect, fight with abilities,
