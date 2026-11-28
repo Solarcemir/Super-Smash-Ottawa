@@ -40,7 +40,7 @@ tools/godot/Godot_v4.7.2-stable_win64_console.exe --path game -- --join=127.0.0.
 | Key | Action |
 |---|---|
 | W A S D + mouse | move (camera-relative), orbit the camera; wheel = zoom |
-| Space | super jump (rooftop to rooftop); again in the air = air jump; hold while falling = glide |
+| Space | super jump (rooftop to rooftop); again in the air = air jump; hold while falling = glide; Spider-Elf out of air jumps = web-zip to the wall ahead |
 | Shift | dash (invulnerable for a moment) |
 | Left mouse | basic attack / combo |
 | Q or right mouse | power ability (cooldown) |
@@ -111,7 +111,7 @@ The old Riven sandbox (drone / walker / car, forest level) still runs:
 
 ## Tests (must stay green)
 ```bash
-bash tools/godot.sh run res://fighters/core/test/core_tests.tscn --resolution 960x540     # 8 movement/combat checks
+bash tools/godot.sh run res://fighters/core/test/core_tests.tscn --resolution 960x540     # 9 movement/combat checks
 bash tools/godot.sh run res://fighters/core/test/roster_tests.tscn --resolution 960x540   # 48: every ability lands
 bash tools/godot.sh run --resolution 1920x1080 -- --session --npcs=4 --bench=12 --out=../shots/b.json
 ```

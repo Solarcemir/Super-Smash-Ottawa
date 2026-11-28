@@ -239,6 +239,7 @@ func _physics_process(dt: float) -> void:
 	_cast_lock -= dt
 	stun_left -= dt
 	_dash_cd -= dt
+	_web_cd -= dt
 	_tick_statuses(dt)
 	if _protect_left > 0.0:
 		_protect_left -= dt
@@ -349,6 +350,8 @@ func _move(dt: float) -> void:
 			velocity.y = def.jump_velocity * 0.75
 			_air_jumps_left -= 1
 			sfx(&"air_jump", -3.0)
+		elif def.web_swing and _web_cd <= 0.0:
+			_web_swing()
 	_jump_prev = jump
 	_was_on_floor = on_floor
 	_last_vy = velocity.y
@@ -383,6 +386,34 @@ func _move(dt: float) -> void:
 
 	_step_up(dt)
 	move_and_slide()
+
+
+var _web_cd := 0.0
+
+
+## Spider-Elf passive: web the nearest facade ahead (aim direction, tilted up) and zip toward it.
+func _web_swing() -> void:
+	var look := Basis(Vector3.UP, float(_input.get("look_yaw", rotation.y))) * Vector3.FORWARD
+	var from := global_position + Vector3.UP * 1.5
+	var space := get_world_3d().direct_space_state
+	for up: float in [0.6, 0.95, 0.3]:
+		var dir := (look + Vector3.UP * up).normalized()
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + dir * 45.0, 1))
+		if hit:
+			var p: Vector3 = hit.position
+			var to := p - from
+			force_move(to.normalized() * 34.0 + Vector3.UP * 7.0, clampf(to.length() / 34.0, 0.15, 0.7))
+			_web_cd = 0.8
+			_broadcast(&"_web_fx", [p])
+			return
+
+
+@rpc("authority", "call_local", "unreliable")
+func _web_fx(p: Vector3) -> void:
+	var hand := global_position + Vector3.UP * 1.5
+	Fx.beam(get_parent(), hand, p, Color(0.95, 0.97, 1.0), 0.03, 0.35, 2.0)
+	Fx.burst(get_parent(), p, Color(0.95, 0.97, 1.0), 10, 5.0, 0.2, 0.3, -3.0)
+	sfx(&"web_shoot", -4.0)
 
 
 ## Curbs and stairs: if the body is blocked by a low vertical edge, lift it up and over.

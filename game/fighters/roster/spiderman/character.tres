@@ -57,6 +57,7 @@ weight = 0.9
 move_speed = 9.5
 jump_velocity = 38.0
 air_jumps = 2
+web_swing = true
 abilities = Array[ExtResource("4_ab")]([SubResource("Ab_0"), SubResource("Ab_1"), SubResource("Ab_2")])
 anim_basic = Array[StringName]([&"Punch_Jab", &"Punch_Cross", &"Punch_Jab"])
 anim_power = &"Spell_Simple_Shoot"

@@ -51,7 +51,7 @@ Miami data is an old test; don't spend effort on other cities.
 - Contact sheets: `python -I tools/contact_sheet.py shots/sheet.png --width 640 a.png b.png`.
 - Tests (must stay green): physics playground, Ottawa city tests, edge test — commands in README — plus
   the fighter contracts: `bash tools/godot.sh run res://fighters/core/test/core_tests.tscn --resolution 960x540`
-  (8 checks: jump, air jump, glide, dash, step-up, cast→hit, cooldown, KO).
+  (9 checks: jump, air jump, glide, dash, step-up, cast→hit, cooldown, KO, Spider-Elf web swing).
   Roster: `bash tools/godot.sh run res://fighters/core/test/roster_tests.tscn --resolution 960x540` (48 checks:
   every character loads and each of its 3 abilities lands on a target; `-- --only=<id> --slot=<n> --shot-cam`
   plus Cli `--wait=<frames> --shot=../shots/x.png` frames one cast for a screenshot).

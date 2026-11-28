@@ -61,7 +61,7 @@ holds (`--bench`), assets declared, PR merged into `main`.
   for frosty + spiderman as the reference for everyone.
 - [ ] **T2.0 Models (both, charkit)** — A: `specs/{grinch,rudolph,frosty,spiderman,carney}.py` (first drafts done + character.tres, placeholder abilities);
   B: `specs/{santa,tungtung,cena,trump,kim,jensen}.py`. See `factory/characters/README.md`.
-- [x] **T2.1 (A) Roster part A** (v1: 15 abilities with VFX, see ARCHITECTURE "Ability toolkit"; web-swing passive still to do) — `roster/grinch`, `roster/rudolph`, `roster/frosty`, `roster/spiderman`
+- [x] **T2.1 (A) Roster part A** (v1: 15 abilities with VFX, see ARCHITECTURE "Ability toolkit"; web-swing passive done: `CharacterDef.web_swing`) — `roster/grinch`, `roster/rudolph`, `roster/frosty`, `roster/spiderman`
   (incl. web-swing), `roster/carney`.
 - [x] **T2.2 (B) Roster part B** (v1 by A's Claude while B was offline — B: tune/polish freely) — `roster/cena`, `roster/trump`, `roster/kim`, `roster/jensen`.
 - [x] **T2.3 (B) NPCs** (v1 by A's Claude: `npc/npc_brain.gd`, spawner in `modes/session.gd`, `--npcs=<n>`; "flee at low hp" not done) — `npc/`: AIController (wander on sidewalks/roofs, detect, fight with abilities,
@@ -90,7 +90,7 @@ B can start T0.2 immediately with a stub `Net`; T0.4 needs T0.1's class stubs (p
 - **B (Arkesh):** T3.2 menus polish + settings; review/tune the 6 Part B characters (models in
   `factory/characters/specs/`, abilities in `roster/<id>/<id>_fx.gd` + `character.tres`); NPC polish
   (flee at low hp, sidewalk/roof wandering, more personality per character); per-character voice stingers.
-- **A (Luis):** Spider-Elf web-swing passive; T3.1 performance + netcode with 2 players + NPCs; T3.4
-  Windows build + zip + judges README.
+- **A (Luis):** T3.1 performance (done so far: NPCs stay near players, cached forestry, effect warm-up;
+  next: faster city load); T3.4 zip + judges README (the exe builds: README "Build the .exe").
 - Known gaps: Santa's laser scorch is a dark decal-orb, not a real decal; Tung Tung's Wake-Up Call
   does not break street furniture yet; Trump's wall can overlap buildings.

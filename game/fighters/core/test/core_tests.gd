@@ -19,6 +19,7 @@ func _ready() -> void:
 	await _test_step_up()
 	await _test_cast_hit_cooldown()
 	await _test_ko()
+	await _test_web_swing()
 	var ok := results.all(func(r: Dictionary) -> bool: return r.pass)
 	var out := ProjectSettings.globalize_path("res://").path_join("../shots/fighter_core_tests.json").simplify_path()
 	DirAccess.make_dir_recursive_absolute(out.get_base_dir())
@@ -154,6 +155,35 @@ func _test_step_up() -> void:
 	_check("step_up_30cm", top > 0.25 and f.global_position.z < -12.0,
 		{"max_y_on_step": snappedf(top, 0.01), "end_z": snappedf(f.global_position.z, 0.1)})
 	f.queue_free()
+
+
+## Spider-Elf passive: jump, use up the air jumps, then the next press webs the wall ahead and zips toward it.
+func _test_web_swing() -> void:
+	var wall := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var bx := BoxShape3D.new()
+	bx.size = Vector3(20.0, 40.0, 1.0)
+	cs.shape = bx
+	wall.add_child(cs)
+	add_child(wall)
+	wall.position = Vector3(-60.0, 20.0, -25.0)
+	var f: Fighter = FIGHTER.instantiate()
+	f.setup(CharacterDef.load_by_id(&"spiderman"), 1)
+	add_child(f)
+	f.global_position = Vector3(-60.0, 0.0, 0.0)
+	f.reset_physics_interpolation()
+	await _frames(5)
+	var z0 := f.global_position.z
+	for i in 2 + f.def.air_jumps:  # floor jump, every air jump, then the web
+		f.set_virtual_input({"jump": true, "look_yaw": 0.0})
+		await _frames(2)
+		f.set_virtual_input({"look_yaw": 0.0})
+		await _frames(12)
+	await _frames(10)
+	var moved := z0 - f.global_position.z
+	_check("web_swing_zips_to_wall", moved > 4.0, {"moved_toward_wall_m": snappedf(moved, 0.1)})
+	f.queue_free()
+	wall.queue_free()
 
 
 func _test_cast_hit_cooldown() -> void:

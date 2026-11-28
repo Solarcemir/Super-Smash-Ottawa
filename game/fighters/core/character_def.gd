@@ -13,6 +13,7 @@ extends Resource
 @export var move_speed := 8.0
 @export var jump_velocity := 36.0        ## with Fighter.GRAVITY 30 -> ~21 m: rooftop to rooftop
 @export var air_jumps := 1
+@export var web_swing := false  ## Spider-Elf passive: in the air with no air jumps left, Space webs the facade ahead and zips to it
 @export var abilities: Array[AbilityDef] = []  ## exactly 3: [BASIC, POWER, ULTIMATE]; empty = placeholders
 
 @export_group("Model and animation")
