@@ -285,15 +285,26 @@ func is_online() -> bool:
 ## Host -> itself + every peer whose session finished loading. A plain .rpc() also reaches peers still
 ## loading the scene, which then log "node not found".
 func _broadcast(method: StringName, args: Array) -> void:
+	var targets := _loaded_peers()
+	callv(method, args)
+	for pid in targets:
+		callv(&"rpc_id", [pid, method] + args)
+
+
+## Only the remote part of _broadcast (the caller runs the local side itself).
+func _send_loaded(method: StringName, args: Array) -> void:
+	for pid in _loaded_peers():
+		callv(&"rpc_id", [pid, method] + args)
+
+
+func _loaded_peers() -> Array[int]:
 	var targets: Array[int] = []
 	if is_online():
 		var me := multiplayer.get_unique_id()
 		for pid in Net.players:
 			if pid != me and Net.is_loaded(pid):
 				targets.append(pid)
-	callv(method, args)
-	for pid in targets:
-		callv(&"rpc_id", [pid, method] + args)
+	return targets
 
 
 ## Host -> a late joiner: health of a fighter that already exists (hits before they loaded).
@@ -466,7 +477,11 @@ func _request_cast(slot: int, aim: Vector3) -> void:
 		return
 	if not aim.is_finite() or aim.distance_to(global_position) > 300.0:
 		aim = global_position - global_basis.z * 30.0  # sanitize what a peer sends
-	_broadcast(&"_do_cast", [slot, aim])
+	# Run it here directly: calling the _do_cast RPC locally from inside this handler would still carry the
+	# client's sender id, fail _do_cast's host-only check, and the cast (effect + hitbox) would never exist
+	# on the host -> clients could not hit anyone. Then tell the other loaded peers.
+	_cast_now(slot, aim)
+	_send_loaded(&"_do_cast", [slot, aim])
 
 
 @rpc("any_peer", "call_local", "reliable")
@@ -474,6 +489,10 @@ func _do_cast(slot: int, aim: Vector3) -> void:
 	var sender := multiplayer.get_remote_sender_id()
 	if sender != 0 and sender != 1:
 		return  # only the host broadcasts casts
+	_cast_now(slot, aim)
+
+
+func _cast_now(slot: int, aim: Vector3) -> void:
 	var ab: AbilityDef = ability_for(slot)
 	if ab == null:
 		return
