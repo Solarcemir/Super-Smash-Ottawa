@@ -4,6 +4,7 @@ extends Area3D
 ## Only the host applies hits; clients just see the visuals. Each fighter is hit once per Hitbox.
 
 const LAYER_ATTACK := 1 << 6
+const AREA_SCALE := 1.3  ## jam tuning: every ability reaches 30% further (Hitbox.area, make_hitbox, projectiles)
 const MASK_FIGHTERS := (1 << 2) | (1 << 4)
 
 var owner_fighter: Fighter
@@ -20,6 +21,7 @@ var _hit: Dictionary = {}
 ## a sphere Hitbox under `parent` at `pos`, active for `active` seconds, then freed.
 static func area(parent: Node, pos: Vector3, radius: float, p_owner: Fighter, p_ability: AbilityDef,
 		p_extra := {}, active := 0.15, p_knock_dir := Vector3.ZERO) -> Hitbox:
+	radius *= AREA_SCALE
 	var hb := Hitbox.new()
 	var cs := CollisionShape3D.new()
 	var sphere := SphereShape3D.new()

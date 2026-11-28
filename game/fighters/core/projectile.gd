@@ -37,7 +37,7 @@ static func spawn(parent: Node, from: Vector3, vel: Vector3, caster: Fighter, p_
 	p.velocity = vel
 	p.owner_fighter = caster
 	p.ability = p_ability
-	p.radius = p_radius
+	p.radius = p_radius * Hitbox.AREA_SCALE
 	parent.add_child(p)
 	p.global_position = from
 	return p

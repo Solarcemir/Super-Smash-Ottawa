@@ -92,7 +92,7 @@ func _test_jump() -> void:
 	for i in 150:
 		await get_tree().physics_frame
 		top = maxf(top, f.global_position.y)
-	_check("super_jump_height", top >= 18.0, {"max_y": snappedf(top, 0.1)})
+	_check("super_jump_height", top > 8.0 and top < 13.0, {"max_y": snappedf(top, 0.1)})
 	f.queue_free()
 
 

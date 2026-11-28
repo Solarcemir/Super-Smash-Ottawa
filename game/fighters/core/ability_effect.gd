@@ -28,6 +28,10 @@ func make_hitbox(shape: Shape3D, local_xform := Transform3D.IDENTITY, active_tim
 		knock_dir := Vector3.ZERO) -> Hitbox:
 	var hb := Hitbox.new()
 	var cs := CollisionShape3D.new()
+	if shape is SphereShape3D:
+		(shape as SphereShape3D).radius *= Hitbox.AREA_SCALE
+	elif shape is BoxShape3D:
+		(shape as BoxShape3D).size *= Hitbox.AREA_SCALE
 	cs.shape = shape
 	hb.add_child(cs)
 	hb.transform = local_xform

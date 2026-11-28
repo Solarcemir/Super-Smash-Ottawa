@@ -122,6 +122,10 @@ func _tick_statuses(dt: float) -> void:
 		Fx.burst(get_parent(), global_position + Vector3(randf_range(-0.4, 0.4), randf_range(0.4, 1.8), randf_range(-0.4, 0.4)),
 			Color(0.5, 0.8, 1.0), 10, 7.0, 0.2, 0.18, 0.0)
 
+## Jam tuning (2026-11-28): bigger fighters (easier to hit), lower first jump, higher air jump.
+const SIZE := 1.25
+const JUMP_SCALE := 0.68       ## first jump ~10 m (was ~21 m)
+const AIR_JUMP_MULT := 0.95    ## air jump ~19 m: higher than the first one
 const HITSTOP_VICTIM := 0.08
 const MAX_KNOCKBACK := 45.0  ## m/s; Smash-style scaling, capped so a city block is the worst launch
 const SPAWN_PROTECT := 1.5
@@ -146,6 +150,14 @@ var _cast_lock := 0.0
 
 func _ready() -> void:
 	add_to_group("fighter")
+	for c in get_children():  # bigger body = bigger hurtbox (shape duplicated: the scene resource is shared)
+		var cs := c as CollisionShape3D
+		if cs and cs.shape is CapsuleShape3D:
+			var cap := (cs.shape as CapsuleShape3D).duplicate() as CapsuleShape3D
+			cap.radius *= SIZE * 1.15
+			cap.height *= SIZE
+			cs.shape = cap
+			cs.position.y *= SIZE
 	floor_snap_length = 0.45
 	floor_max_angle = deg_to_rad(50.0)
 	collision_mask = MOVE_MASK
@@ -355,10 +367,10 @@ func _move(dt: float) -> void:
 			velocity.y = -GLIDE_FALL_SPEED  # hold jump while falling = glide
 	if jump and not _jump_prev and stun_left <= 0.0 and _move_mult() > 0.3:
 		if on_floor:
-			velocity.y = def.jump_velocity
+			velocity.y = def.jump_velocity * JUMP_SCALE
 			sfx(&"super_jump", -3.0)
 		elif _air_jumps_left > 0:
-			velocity.y = def.jump_velocity * 0.75
+			velocity.y = def.jump_velocity * AIR_JUMP_MULT
 			_air_jumps_left -= 1
 			sfx(&"air_jump", -3.0)
 		elif def.web_swing and _web_cd <= 0.0:
@@ -634,7 +646,7 @@ func _build_visual() -> void:
 	if def.model_scene:
 		var model := def.model_scene.instantiate() as Node3D
 		model.rotation.y = deg_to_rad(def.model_yaw)
-		model.scale = Vector3.ONE * def.model_scale
+		model.scale = Vector3.ONE * def.model_scale * SIZE
 		visual.add_child(model)
 		Toon.apply(model)
 		var animator := FighterAnimator.new()

@@ -11,6 +11,6 @@ display_name = "Training Dummy"
 portrait = ExtResource("3_portrait")
 model_scene = ExtResource("2_model")
 aura_color = Color(0.9, 0.6, 0.3, 1)
-max_hp = 1000.0
+max_hp = 600.0
 weight = 1.0
 move_speed = 7.0

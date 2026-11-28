@@ -10,6 +10,10 @@ static var _mats: Dictionary = {}
 
 
 ## Soft round sprite for particles.
+## Jam tuning (2026-11-28): every ability effect is bigger and splashier (particles, rings, explosions).
+const SPLASH := 1.35
+
+
 static func soft_texture() -> GradientTexture2D:
 	if _soft == null:
 		var g := Gradient.new()
@@ -65,7 +69,7 @@ static func _free_after(n: Node, t: float) -> void:
 ## One-shot particle burst. spread 180 = sphere; dir = main direction.
 static func burst(parent: Node, pos: Vector3, color: Color, amount := 40, speed := 8.0, size := 0.35,
 		life := 0.6, gravity := -6.0, spread := 180.0, dir := Vector3.UP) -> GPUParticles3D:
-	var p := _particles(color, amount, speed, size, life, gravity, spread, dir)
+	var p := _particles(color, int(amount * SPLASH), speed * 1.2, size * 1.25, life * 1.15, gravity, spread, dir)
 	parent.add_child(p)
 	p.global_position = pos
 	p.emitting = true
@@ -114,7 +118,7 @@ static func _particles(color: Color, amount: int, speed: float, size: float, lif
 
 ## Continuous emitter attached to a node (trail of a projectile, aura around a fighter). Freed with it.
 static func trail(node: Node3D, color: Color, amount := 30, size := 0.25, life := 0.5, spread := 25.0) -> GPUParticles3D:
-	var p := _particles(color, amount, 1.5, size, life, 0.0, spread, Vector3.UP)
+	var p := _particles(color, int(amount * 1.3), 1.5, size * 1.3, life * 1.2, 0.0, spread, Vector3.UP)
 	p.one_shot = false
 	p.explosiveness = 0.0
 	node.add_child(p)
@@ -125,6 +129,8 @@ static func trail(node: Node3D, color: Color, amount := 30, size := 0.25, life :
 
 ## Brief point-light flash.
 static func flash(parent: Node, pos: Vector3, color: Color, energy := 8.0, radius := 12.0, time := 0.35) -> void:
+	energy *= 1.2
+	radius *= 1.3
 	var l := OmniLight3D.new()
 	l.light_color = color
 	l.light_energy = energy
@@ -140,6 +146,8 @@ static func flash(parent: Node, pos: Vector3, color: Color, energy := 8.0, radiu
 ## Expanding glowing shockwave ring on the ground (or tilted with `basis`).
 static func ring(parent: Node, pos: Vector3, color: Color, radius_end := 8.0, time := 0.45, thickness := 0.25,
 		basis := Basis()) -> void:
+	radius_end *= SPLASH
+	thickness *= 1.3
 	var mi := MeshInstance3D.new()
 	var t := TorusMesh.new()
 	t.inner_radius = 1.0 - thickness
@@ -179,6 +187,7 @@ static func orb(parent: Node, pos: Vector3, color: Color, radius := 0.5, energy 
 
 ## Explosion: core orb that pops and fades + burst + ring + light + shake.
 static func explosion(parent: Node, pos: Vector3, color: Color, radius := 3.0, secondary := Color.WHITE) -> void:
+	radius *= SPLASH
 	var core := orb(parent, pos, color, radius * 0.35, 3.5)
 	var m := core.material_override as StandardMaterial3D
 	var tw := core.create_tween()
@@ -195,6 +204,8 @@ static func explosion(parent: Node, pos: Vector3, color: Color, radius := 3.0, s
 ## Straight beam between two points (laser, web line, nose beam).
 static func beam(parent: Node, from: Vector3, to: Vector3, color: Color, width := 0.15, time := 0.2,
 		energy := 3.0) -> MeshInstance3D:
+	width *= 1.4
+	energy *= 1.15
 	var mi := MeshInstance3D.new()
 	var c := CylinderMesh.new()
 	c.top_radius = width
@@ -226,6 +237,7 @@ static func set_beam(mi: MeshInstance3D, from: Vector3, to: Vector3) -> void:
 
 ## Floating text that pops, rises and fades ("HOME RUN!", "-0.25%", "NAUGHTY").
 static func text_pop(parent: Node, pos: Vector3, text: String, color: Color, size := 96, time := 1.1) -> void:
+	size = int(size * 1.2)
 	var l := Label3D.new()
 	l.text = text
 	l.font_size = size

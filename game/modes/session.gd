@@ -63,6 +63,9 @@ func _ready() -> void:
 	controller.camera = camera
 	add_child(controller)
 	_setup_hud_and_music(args)
+	pause_menu = PauseMenu.new()
+	pause_menu.session = self
+	add_child(pause_menu)
 
 	if args.has("character"):
 		Net.local_character = str(args["character"])
@@ -383,6 +386,7 @@ func _color_of(fighter_name: String) -> Color:
 # ---------------------------------------------------------------- HUD (ui/hud.tscn, Part B), music, match clock
 
 var hud: Node
+var pause_menu: PauseMenu
 var match_seconds := 300.0     ## --match-time=<s>; 0 = endless sandbox
 var _time_left := 0.0
 var _clock_acc := 0.0
@@ -520,11 +524,14 @@ func _find_spawns() -> Array[Transform3D]:
 # ---------------------------------------------------------------- input + UI
 
 func _unhandled_input(event: InputEvent) -> void:
+	if pause_menu and pause_menu.visible:
+		return
 	if event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		return
 	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		pause_menu.toggle()  # Resume / Restart / Main menu / Quit
+		get_viewport().set_input_as_handled()
 		return
 	if camera:
 		camera.handle_input(event)
