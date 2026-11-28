@@ -16,7 +16,7 @@ Requirements: a Vulkan GPU, Python 3.8+, ~2.5 GB free disk (repo ~0.9 GB + Godot
 engine). On Windows, Git Bash is used for `tools/godot.sh`.
 
 ```bash
-git clone https://github.com/Solarcemir/River.git riven && cd riven
+git clone https://github.com/Solarcemir/Super-Smash-Santa.git && cd Super-Smash-Santa
 python tools/setup.py          # downloads Godot 4.7.2 (portable) into tools/godot + first import (a few min)
 ```
 Play:
