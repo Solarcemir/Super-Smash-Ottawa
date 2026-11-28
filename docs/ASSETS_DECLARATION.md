@@ -32,7 +32,7 @@ or changes an asset. Categories: **Original (jam)** / **Pre-jam (team)** / **Thi
 ## Jam-period assets (add rows as you go)
 | Item | Category | Source / licence / tool |
 |---|---|---|
-| | | |
+| HUD (`game/ui/hud.*`, `game/ui/widgets/hud_*`, `hud_slot.gdshader`, `game/ui/dev/hud_demo.*`) | Original (jam) + AI-generated code | Written with Claude (Anthropic); no external assets, procedural shapes/shaders only |
 
 Characters based on public figures are satirical caricatures; characters owned by others (if kept) are
 fan parodies and declared here with their owners.
