@@ -23,7 +23,8 @@ Ask your human which part you are on if it isn't obvious. Never edit the other p
 
 | | **Part A — Luis** | **Part B — teammate** |
 |---|---|---|
-| Owns folders | `fighters/core/`, `net/`, `modes/`, `world/christmas/`, `looks/`, `world/city/*.gdshader*`, `project.godot`, `docs/ARCHITECTURE.md`, `roster/{grinch,rudolph,frosty,spiderman,carney}/` | `ui/`, `vfx/`, `npc/`, `audio/`, `roster/dummy/`, `roster/{santa,tungtung,cena,trump,kim,jensen}/` |
+| Owns folders | `fighters/core/`, `net/`, `modes/`, `world/christmas/`, `looks/`, `world/city/*.gdshader*`, `project.godot`, `docs/ARCHITECTURE.md`, `factory/characters/{charkit,build}.py`, `roster/{grinch,rudolph,frosty,spiderman,carney}/` + their `specs/<id>.py` | `ui/`, `vfx/`, `npc/`, `audio/`, `roster/dummy/`, `roster/{santa,tungtung,cena,trump,kim,jensen}/` + their `specs/<id>.py` |
+| Character models (now) | Grinch, Rudolph, Frosty ✓ draft, Spider-Elf ✓ draft, Carney — with charkit | **Santa, Tung Tung Tung Sahur, John Cena, Donald Trump, Kim Jong-un, Jensen Huang** — with charkit (`factory/characters/README.md`: `python tools/setup.py --blender`, copy `specs/_template.py`, build, check `shots/char_<id>.png`) |
 | M0 | T0.1 contracts + input map + session scene; T0.3 Net (host/join, UPnP, join code, spawn + sync) | T0.2 UI flow (boot warning, menu, lobby, character select, results) with a stub Net; T0.4 dummy fighter + first shared VFX |
 | M1 | T1.1 combat core (casts, cooldowns, percent/knockback, KO/respawn, hitstop); T1.2 action camera; T1.4 rig + animation library + anime toon shader | T1.3 HUD; T1.5 Santa + Tung Tung Tung Sahur |
 | M2 | T2.4 Christmas + snow Ottawa; T2.1 roster part A | T2.2 roster part B; T2.3 NPC AI + Carney at Parliament; T2.5 audio |

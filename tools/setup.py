@@ -102,6 +102,47 @@ def install_templates(info: dict) -> None:
     print(f"  templates in {dest}")
 
 
+BLENDER_VERSION = "5.3.0"
+BLENDER_DIR = ROOT / "tools" / "blender"
+
+
+def install_blender() -> None:
+    """Portable Blender 5.3.0 into tools/blender/ (used by factory/characters to build fighter models)."""
+    system = platform.system()
+    exe = BLENDER_DIR / ("blender.exe" if system == "Windows" else "blender")
+    if exe.exists():
+        print(f"Blender already installed: {exe}")
+        return
+    base = f"https://download.blender.org/release/Blender{BLENDER_VERSION.rsplit('.', 1)[0]}/"
+    if system == "Windows":
+        name = f"blender-{BLENDER_VERSION}-windows-x64.zip"
+    elif system == "Linux":
+        name = f"blender-{BLENDER_VERSION}-linux-x64.tar.xz"
+    else:
+        print(f"macOS: install Blender {BLENDER_VERSION} from {base} and run it as "
+              "/Applications/Blender.app/Contents/MacOS/Blender (see factory/characters/README.md)")
+        return
+    print(f"Installing Blender {BLENDER_VERSION} into {BLENDER_DIR}")
+    DL_DIR.mkdir(parents=True, exist_ok=True)
+    archive = DL_DIR / name
+    if not archive.exists():
+        print(f"  downloading {base + name}")
+        with urllib.request.urlopen(urllib.request.Request(base + name, headers=UA), timeout=60) as r, open(archive, "wb") as f:
+            while chunk := r.read(1 << 20):
+                f.write(chunk)
+    extract_to = DL_DIR / "blender_extract"
+    if name.endswith(".zip"):
+        with zipfile.ZipFile(archive) as z:
+            z.extractall(extract_to)
+    else:
+        import tarfile
+        with tarfile.open(archive) as t:
+            t.extractall(extract_to)
+    inner = next(p for p in extract_to.iterdir() if p.is_dir())
+    inner.rename(BLENDER_DIR)
+    print(f"  Blender ready: {exe}")
+
+
 def first_import(binary: Path) -> None:
     print("First import of the project (a few minutes the first time)...")
     result = subprocess.run([str(binary), "--headless", "--path", str(ROOT / "game"), "--import"],
@@ -116,6 +157,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--templates", action="store_true", help="also install export templates")
     ap.add_argument("--skip-import", action="store_true", help="don't run the first import")
+    ap.add_argument("--blender", action="store_true", help="also install Blender 5.3.0 (to build fighter models)")
     args = ap.parse_args()
     if sys.version_info < (3, 8):
         sys.exit("Python 3.8+ required")
@@ -123,6 +165,8 @@ def main() -> None:
     binary = install_godot(info)
     if args.templates:
         install_templates(info)
+    if args.blender:
+        install_blender()
     if not args.skip_import:
         first_import(binary)
     print("\nDone. Play:  bash tools/godot.sh run -- --level=city --city=ottawa --rig=walker")

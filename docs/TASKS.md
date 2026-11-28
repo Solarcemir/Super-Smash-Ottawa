@@ -54,6 +54,13 @@ holds (`--bench`), assets declared, PR merged into `main`.
   portrait, 3 abilities + VFX + sfx per ROSTER.md). *Accept:* Santa vs Tung Tung 1v1 is fun.
 
 ## M2 — Content (parallel; one folder per character, no conflicts)
+- [x] **T1.6 (A) charkit** — `factory/characters/`: procedural Blender toolkit, one spec per character,
+  shared UAL1 skeleton (CC0), exports `roster/<id>/model.glb` + `portrait.png`. Examples: frosty, spiderman.
+- [ ] **T1.7 (A) Models in game** — load `model.glb` in Fighter, anime toon shader + outline, UAL1
+  animation library driven by fighter state (idle/run/jump/fall/dash/hit/KO/3 attacks), `character.tres`
+  for frosty + spiderman as the reference for everyone.
+- [ ] **T2.0 Models (both, charkit)** — A: `specs/{grinch,rudolph,frosty,spiderman,carney}.py`;
+  B: `specs/{santa,tungtung,cena,trump,kim,jensen}.py`. See `factory/characters/README.md`.
 - [ ] **T2.1 (A) Roster part A** — `roster/grinch`, `roster/rudolph`, `roster/frosty`, `roster/spiderman`
   (incl. web-swing), `roster/carney`.
 - [ ] **T2.2 (B) Roster part B** — `roster/cena`, `roster/trump`, `roster/kim`, `roster/jensen`.
