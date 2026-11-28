@@ -1,16 +1,25 @@
 class_name LookController
 extends Node
 ## Time-of-day / weather presets for any level that has a WorldEnvironment and a DirectionalLight3D "Sun".
-## Usage: LookController.attach(level)  (after the level is in the tree). Args: --look=snowy_day|christmas_eve|golden|noon|overcast_wet|night_rain.
+## Usage: LookController.attach(level)  (after the level is in the tree). Args: --look=golden_snow|snowy_day|christmas_eve|golden|noon|overcast_wet|night_rain.
 ## L (action cycle_look) cycles. Sets the global shader uniforms wetness / rain / night, the sky, sun, fog, exposure,
 ## rain particles and (when the level exposes `lamp_positions`) a pool of OmniLight3D on the lamps nearest the camera.
 ## If the level has a `refresh_probes()` method it is called after every change (reflection probes re-capture).
 
-const ORDER: Array[String] = ["snowy_day", "christmas_eve", "golden", "blue_hour", "noon", "overcast_wet", "night_rain"]
+const ORDER: Array[String] = ["golden_snow", "snowy_day", "christmas_eve", "golden", "blue_hour", "noon", "overcast_wet", "night_rain"]
 const LAMP_POOL := 48
 
 # pano = Poly Haven HDRI id (sun azimuth/elevation follow the HDRI), else a procedural sky from the colours.
 const PRESETS := {
+	# Default jam look (2026-11-28): the forest's golden-hour light on snowy Ottawa — low warm sun, physical sky,
+	# volumetric light shafts, warm highlights / blue snow shadows, more contrast. Built for realistic fighters.
+	"golden_snow": {
+		"pano": "", "sky": "physical", "az": 150.0, "el": 12.0, "sun_color": Color(1.0, 0.8, 0.58), "sun_energy": 4.4, "sun_soft": 0.6,
+		"turb": 2.2, "ray": 3.4, "ray_col": Color(0.22, 0.45, 1.0), "mie_col": Color(1.0, 0.72, 0.48), "ground": Color(0.55, 0.6, 0.68),
+		"ambient": 1.0, "exposure": 0.9, "fog": 0.0005, "fog_color": Color(0.6, 0.7, 0.86), "fog_sky": 0.2, "vfog": 0.004,
+		"glow": 0.4, "glow_thr": 1.25, "wet": 0.0, "rain": 0.0, "night": 0.0, "snow": 1.0, "snowfall": 0.3, "ssr": false, "auto_ev": false,
+		"ev_mult": 1.0, "ev_min": 50.0, "ev_max": 1600.0, "sat": 1.1, "contrast": 1.14,
+	},
 	# Christmas jam looks: clean, bright, a touch saturated, soft shadows, bloom-friendly, so cel-shaded anime fighters read well.
 	"snowy_day": {
 		"pano": "", "az": 235.0, "el": 30.0, "sky_top": Color(0.5, 0.67, 0.9), "sky_hor": Color(0.88, 0.92, 0.97), "sky_ground": Color(0.78, 0.76, 0.74),
@@ -60,7 +69,7 @@ const PRESETS := {
 }
 
 var level: Node3D
-var look := "snowy_day"
+var look := "golden_snow"
 var env: Environment
 var sun: DirectionalLight3D
 var cam_attr: CameraAttributesPractical
@@ -96,7 +105,7 @@ func _ready() -> void:
 	_make_rain()
 	_make_snowfall()
 	_make_lights()
-	var want := "snowy_day" if level.has_method("get_city_meta") else "golden"
+	var want := "golden_snow" if level.has_method("get_city_meta") else "golden"
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--look="):
 			want = a.substr(7)
@@ -174,6 +183,7 @@ func apply(name: String) -> void:
 	env.fog_enabled = true
 	env.fog_density = p["fog"]
 	env.fog_light_color = p["fog_color"]
+	env.fog_sky_affect = float(p.get("fog_sky", 1.0))
 	env.volumetric_fog_enabled = float(p["vfog"]) > 0.0
 	env.volumetric_fog_density = p["vfog"]
 	env.volumetric_fog_albedo = p["fog_color"].lightened(0.3)

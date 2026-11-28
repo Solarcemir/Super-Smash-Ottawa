@@ -17,7 +17,7 @@ def build(kit):
     lens = kit.mat("eye_lens", (1.0, 1.0, 1.0), emission=0.6)
     rot = Vector((0, 0, 1)).rotation_difference(-f).to_euler()
     for side in (-1, 1):
-        c = kit.surface_point(0.45, side * 0.05, 0.002)
+        c = kit.surface_point(1.38, side * 0.05, 0.002)
         kit.add_part(kit.prim("sphere", c, (0.05, 0.035, 0.012), rot=rot, segments=16, name="lens_rim"), "DEF-head", rim)
         kit.add_part(kit.prim("sphere", c + f * 0.005, (0.042, 0.028, 0.012), rot=rot, segments=16, name="lens"), "DEF-head", lens)
     # Spider emblem on the chest (on the body surface, not floating).

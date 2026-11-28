@@ -5,8 +5,8 @@ config_version=5
 
 [application]
 
-config/name="Riven"
-config/description="Theme-agnostic photoreal small world seen through an analog camera feed."
+config/name="Super Smash Santa"
+config/description="Christmas multiplayer brawler in snowy Ottawa (game jam), built on the Riven base."
 run/main_scene="res://modes/launcher.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 

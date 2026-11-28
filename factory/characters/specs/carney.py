@@ -28,7 +28,7 @@ def build(kit):
     kit.add_part(kit.prim("cone", pin, (0.025, 0.025, 0.008), rot=(1.57, 0, 0), segments=5, name="maple_pin"), "DEF-spine.003",
                  kit.mat("glow_maple", RED, emission=0.6))
     # Face and hair: short grey hair, neat; blue-grey eyes.
-    kit.anime_eyes(iris=(0.3, 0.42, 0.55), size=0.03, spacing=0.045, height=0.46)
-    kit.brows((0.45, 0.43, 0.42), height=0.6)
-    kit.mouth((0.55, 0.25, 0.22), height=0.2, width=0.03)
-    kit.hair_spikes((0.5, 0.5, 0.53), count=34, length=0.11, radius=0.045, style="swept", seed=3)
+    kit.anime_eyes(iris=(0.3, 0.42, 0.55), size=0.03, spacing=0.045, height=1.35)
+    kit.brows((0.45, 0.43, 0.42), height=1.72)
+    kit.mouth((0.55, 0.25, 0.22), height=0.75, width=0.03)
+    kit.hair_cap((0.5, 0.5, 0.53), brow_frac=1.9, back_frac=0.9, puff=1.08, name="hair")

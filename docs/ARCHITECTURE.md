@@ -214,6 +214,13 @@ or the roof of a landmark (Centre Block, Library of Parliament, Château Laurier
 the camera in. Not done yet: Ottawa River as a blast zone.
 
 ## Visual direction
+**Update 2026-11-28 (Luis):** switched to a realistic look — fighters use PBR materials
+(`Toon.apply`, style "realistic"; `--char-style=anime` restores the toon shader + outline) and charkit
+builds near-human proportions with subdivision (`CHARKIT_STYLE=anime` for the old style). Ottawa uses the
+forest's golden-hour light (`golden_snow` look, default) and the forest's firs, pines and golden grass in
+the parks (`world/christmas/forestry.gd`, `--no-forestry` to skip). Ultra keeps the internal resolution
+>= 0.75 with max FSR2 sharpening. Measured: ~58 fps at 1080p with 4 NPCs fighting (70 without forestry).
+The text below is the original anime plan.
 **Anime-style fighters** (cel/toon shading from `fighters/core/toon.gdshader`, rim light, outlines,
 saturated signature aura colours) over the **realistic Ottawa background**, kept as it is but tuned to
 sit with the characters, in **Christmas time with snow** (`snowy_day`, `christmas_eve` looks). VFX:

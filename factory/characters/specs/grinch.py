@@ -21,11 +21,11 @@ def build(kit):
     kit.add_part(kit.prim("torus", chest + Vector((0, 0, 0.02)), (0.17, 0.14, 0.22), name="belt"),
                  "DEF-spine.001", kit.mat("grinch_belt", (0.05, 0.05, 0.05)))
     # Face: yellow eyes with red irises, heavy brows, wide grin.
-    kit.anime_eyes(iris=(0.85, 0.1, 0.05), size=0.036, spacing=0.048, height=0.45)
-    kit.brows(DARK_FUR, height=0.6, spacing=0.05, angle=-0.35, thick=2.0)
-    kit.mouth((0.2, 0.02, 0.02), height=0.22, width=0.06)
+    kit.anime_eyes(iris=(0.85, 0.1, 0.05), size=0.036, spacing=0.048, height=1.35)
+    kit.brows(DARK_FUR, height=1.72, spacing=0.05, angle=-0.35, thick=2.0)
+    kit.mouth((0.2, 0.02, 0.02), height=0.75, width=0.06)
     # Fur tufts on head and wrists.
-    kit.hair_spikes(DARK_FUR, count=26, length=0.08, radius=0.03, style="short", seed=7)
+    kit.hair_cap(DARK_FUR, brow_frac=1.95, back_frac=0.9, puff=1.06, name="fur_cap")
     fur = kit.mat("grinch_tuft", DARK_FUR)
     for side in ("L", "R"):
         w = kit.bone_head(f"DEF-hand.{side}")

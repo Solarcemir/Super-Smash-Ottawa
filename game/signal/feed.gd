@@ -32,6 +32,7 @@ var _q_aniso := -1
 ## the target, i.e. use all the GPU headroom without dropping below 60 fps.
 var _dyn := false
 var _dyn_target_ms := 11.0
+var dyn_min_scale := 0.75  ## below this FSR2 turns foliage to mush (was 0.5)
 var _dyn_clock := 0.0
 var _over_count := 0
 ## Called when dynamic resolution can't hold the budget; main uses it to step quality down.
@@ -60,7 +61,7 @@ func _update_dynamic_res(delta: float) -> void:
 	var s := _vp.scaling_3d_scale
 	# Already at the lowest scale and still over budget: the scene itself is too heavy for this
 	# preset (e.g. dense forest at ultra). Ask main to step the quality down, once.
-	if s <= 0.5 + 0.001 and gpu_ms > _dyn_target_ms * 1.15:
+	if s <= dyn_min_scale + 0.001 and gpu_ms > _dyn_target_ms * 1.15:
 		_over_count += 1
 		if _over_count >= 3 and overbudget_callback.is_valid():
 			_dyn = false
@@ -72,7 +73,7 @@ func _update_dynamic_res(delta: float) -> void:
 		s -= 0.05
 	elif gpu_ms < _dyn_target_ms * 0.65:
 		s += 0.05  # wide hysteresis: avoid oscillating (each change reallocates buffers)
-	s = clampf(s, 0.5, 1.0)
+	s = clampf(s, dyn_min_scale, 1.0)
 	if not is_equal_approx(s, _vp.scaling_3d_scale):
 		_vp.scaling_3d_scale = s
 		_q_scale = s
@@ -80,7 +81,8 @@ func _update_dynamic_res(delta: float) -> void:
 
 func _apply_quality() -> void:
 	if _q_scale > 0.0 and profile.use_upscaler:
-		_vp.scaling_3d_scale = _q_scale
+		_vp.scaling_3d_scale = maxf(_q_scale, dyn_min_scale) if _dyn else _q_scale
+	_vp.fsr_sharpness = 0.0  # 0 = sharpest (default 0.2)
 	if _q_lod > 0.0:
 		_vp.mesh_lod_threshold = _q_lod
 	if _q_aniso >= 0:

@@ -77,6 +77,7 @@ static func attach(level: Node3D) -> void:
 	_big_tree(root, d)
 	_rideau(root, d, bulb)
 	_cold_surfaces(level)
+	Forestry.attach(level)  # forest-map firs, pines and golden grass in the parks
 	print("[christmas] attached in %d ms" % (Time.get_ticks_msec() - t0))
 
 

@@ -21,6 +21,9 @@ import bpy
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
+# "realistic" (default since 2026-11-28): near-human head size, smaller eyes, subdivided body/clothes.
+# "anime": the original big heads and eyes. Set CHARKIT_STYLE=anime to build that way.
+STYLE = os.environ.get("CHARKIT_STYLE", "realistic")
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 BASE_GLB = os.path.join(ROOT, "game", "fighters", "core", "anim", "ual1.glb")
 
@@ -80,6 +83,9 @@ class Kit:
         return self.rig.matrix_world @ self.rig.data.bones[name].tail_local
 
     def head_center(self) -> Vector:
+        if STYLE == "realistic" and self.body is not None:
+            lo, hi = self.head_box()  # the real head mesh: the head bone is only ~8 cm long
+            return (lo + hi) * 0.5
         return (self.bone_head("DEF-head") + self.bone_tail("DEF-head")) * 0.5
 
     # ------------------------------------------------------------ materials
@@ -129,6 +135,8 @@ class Kit:
 
     def scale_head(self, factor: float = 1.25):
         """Bigger head (anime proportions) without touching the skeleton: scale head-weighted vertices."""
+        if STYLE == "realistic":
+            factor = 1.0 + (factor - 1.0) * 0.35  # keep a hint of the caricature, human proportions
         body = self.body
         gi = body.vertex_groups.get("DEF-head")
         if gi is None:
@@ -168,6 +176,7 @@ class Kit:
         bm.free()
         dup.data.materials.clear()
         dup.data.materials.append(m)
+        dup["subdiv"] = True
         return dup
 
     # ------------------------------------------------------------ rigid parts
@@ -238,7 +247,9 @@ class Kit:
 
     # ------------------------------------------------------------ face + hair
     def anime_eyes(self, iris=(0.15, 0.35, 0.9), size: float = 0.034, spacing: float = 0.042, height: float = 0.42):
-        """Big anime eyes: white, iris, pupil and a highlight, glued to the head."""
+        """Big anime eyes: white, iris, pupil and a highlight, glued to the head (smaller in realistic style)."""
+        if STYLE == "realistic":
+            size *= 0.62
         white = self.mat("eye_white", (1, 1, 1))
         iris_m = self.mat(f"eye_iris_{self.id}", iris)
         pupil = self.mat("eye_pupil", (0.02, 0.02, 0.04))
@@ -344,8 +355,22 @@ class Kit:
             if o.type == "MESH" and not any(m.type == "ARMATURE" for m in o.modifiers):
                 self.add_part(o, "DEF-spine.003")
 
+    def _subdivide(self):
+        """Realistic style: one Catmull-Clark level on the skinned body and clothing shells (before the
+        armature in the stack; the glTF export applies it and keeps the weights)."""
+        for o in bpy.data.objects:
+            if o.type != "MESH" or not (o.name == "Body" or o.get("subdiv")):
+                continue
+            mod = o.modifiers.new("Subdiv", "SUBSURF")
+            mod.levels = 1
+            mod.render_levels = 1
+            with bpy.context.temp_override(object=o):
+                bpy.ops.object.modifier_move_to_index(modifier="Subdiv", index=0)
+
     def export(self):
         self.finish()
+        if STYLE == "realistic":
+            self._subdivide()
         out_dir = os.path.join(ROOT, "game", "fighters", "roster", self.id)
         os.makedirs(out_dir, exist_ok=True)
         bpy.ops.object.select_all(action="DESELECT")

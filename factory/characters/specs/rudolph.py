@@ -14,11 +14,11 @@ def build(kit):
     f, r = kit.forward, kit.right
     head = kit.head_center()
     hs = getattr(kit, "_head_scale", 1.0)
-    kit.anime_eyes(iris=(0.35, 0.2, 0.08), size=0.038, spacing=0.05, height=0.5)
-    kit.brows((0.3, 0.18, 0.1), height=0.64)
-    kit.mouth((0.35, 0.12, 0.1), height=0.18, width=0.022)
+    kit.anime_eyes(iris=(0.35, 0.2, 0.08), size=0.038, spacing=0.05, height=1.4)
+    kit.brows((0.3, 0.18, 0.1), height=1.78)
+    kit.mouth((0.35, 0.12, 0.1), height=0.72, width=0.022)
     # Muzzle and the famous glowing nose (its Power: Nose Beam).
-    muzzle = kit.surface_point(0.28, 0.0, -0.02)
+    muzzle = kit.surface_point(0.85, 0.0, -0.02)
     kit.add_part(kit.prim("sphere", muzzle, (0.07, 0.06, 0.05), name="muzzle"), "DEF-head", kit.mat("rudolph_muzzle", TAN))
     kit.add_part(kit.prim("sphere", muzzle + f * 0.06 + Vector((0, 0, 0.02)), (0.04, 0.04, 0.04), segments=16, name="nose"),
                  "DEF-head", kit.mat("glow_nose", (1.0, 0.05, 0.05), emission=4.0))
