@@ -27,6 +27,7 @@ func _jab() -> void:
 	var tip := caster.global_position + Vector3.UP * 1.9 + fwd * 1.2
 	Fx.burst(w, tip, GOLD, 14, 6.0, 0.25, 0.25, 0.0, 40.0, fwd)
 	Fx.burst(w, tip, RED, 8, 4.0, 0.2, 0.2, 0.0)
+	Fx.sound(w, &"whoosh", tip, -6.0)
 
 
 func _nose_beam() -> void:
@@ -42,6 +43,7 @@ func _nose_beam() -> void:
 	var glow := Fx.beam(w, nose, end, RED, 0.35, 0.0, 1.6)
 	Fx.flash(w, nose, RED, 10.0, 14.0, 1.0)
 	Fx.text_pop(w, nose + Vector3.UP, "BLINK!", RED, 80, 0.8)
+	Fx.sound(w, &"nose_beam", nose)
 	# Multi-hit box along the beam.
 	var length := nose.distance_to(end)
 	var box := BoxShape3D.new()
@@ -73,6 +75,8 @@ func _sleigh() -> void:
 	var start_pos := c.global_position - dir * 6.0
 	var basis := Basis.looking_at(-dir, Vector3.UP)  # models face +Z: look away from the run direction
 	Fx.text_pop(w, c.global_position + Vector3.UP * 3.5, "LEAD THE SLEIGH!", RED, 120, 1.4)
+	Fx.sound(w, &"stampede", c.global_position, 2.0)
+	Fx.sound(w, &"sleigh_bells", c.global_position)
 	Fx.shake(w, c.global_position, 0.4, 50.0)
 	var herd: Array[Node3D] = []
 	var scene := load(MODEL) as PackedScene

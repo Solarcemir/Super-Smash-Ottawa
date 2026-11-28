@@ -26,6 +26,7 @@ func _jab() -> void:
 	var sphere := SphereShape3D.new()
 	sphere.radius = 1.0
 	make_hitbox(sphere, Transform3D(Basis(), Vector3(0, 1.2, -1.1)), 0.12)
+	Fx.sound(w, &"whoosh", hand, -6.0)
 	Fx.beam(w, hand, hand + fwd * 2.2 + Vector3(randf_range(-0.3, 0.3), randf_range(-0.2, 0.3), 0), WEB, 0.03, 0.18)
 	Fx.burst(w, hand + fwd * 0.8, RED, 14, 6.0, 0.25, 0.25, 0.0, 40.0, fwd)
 
@@ -36,6 +37,7 @@ func _yank() -> void:
 	var from := c.global_position + Vector3.UP * 1.4
 	var dir := (aim_point - from).normalized()
 	var p := Projectile.spawn(w, from, dir * 70.0, c, ability, 0.35)
+	Fx.sound(w, &"web_shoot", from)
 	p.lifetime = 0.6
 	p.pull = true
 	p.extra = {"status": {"stuck": 0.6}}
@@ -59,6 +61,7 @@ func _yank() -> void:
 			var to := pos - c.global_position
 			c.force_move(to.normalized() * 34.0 + Vector3.UP * 10.0, clampf(to.length() / 34.0, 0.1, 0.6))
 			Fx.text_pop(w, pos, "THWIP!", WEB, 70, 0.6)
+			Fx.sound(w, &"whoosh", c.global_position, -2.0)
 
 
 func _lights_web() -> void:
@@ -66,6 +69,8 @@ func _lights_web() -> void:
 	var center := caster.global_position
 	var r := 10.0
 	Fx.text_pop(w, center + Vector3.UP * 3.5, "DECK THE HALLS!", RED, 120, 1.4)
+	Fx.sound(w, &"web_shoot", center, 2.0)
+	Fx.sound(w, &"sleigh_bells", center)
 	Fx.flash(w, center + Vector3.UP * 3.0, Color(1, 0.9, 0.6), 10.0, r * 3.0, 0.6)
 	Fx.shake(w, center, 0.45, 50.0)
 	var strands: Array[MeshInstance3D] = []
@@ -97,6 +102,7 @@ func _lights_web() -> void:
 		for b in bulbs:
 			if is_instance_valid(b):
 				b.visible = randf() > 0.25
+		Fx.sound(w, &"zap", center, -5.0)
 		Fx.burst(w, center + Vector3(randf_range(-r, r) * 0.6, 1.0, randf_range(-r, r) * 0.6), Color(0.6, 0.85, 1.0), 16, 8.0, 0.2, 0.2, 0.0)
 	for n in strands + bulbs:
 		if is_instance_valid(n):

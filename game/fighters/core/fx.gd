@@ -252,3 +252,18 @@ static func hit_spark(parent: Node, pos: Vector3, color: Color, damage: float) -
 	flash(parent, pos, color, 4.0 * k, 6.0 * k, 0.15)
 	if damage >= 120.0:
 		ring(parent, pos, color, 2.5 * k, 0.3, 0.2, Basis(Vector3.RIGHT, PI * 0.5))
+
+
+## One-shot 3D sound at a fixed world position, in the same world as the fighters (the camera feed
+## renders in its own World3D, so the audio/ pool in the root world would not be heard there).
+static func sound(parent: Node, id: StringName, pos: Vector3, volume_db := 0.0) -> void:
+	if parent == null or not parent.is_inside_tree():
+		return
+	var anchor := Node3D.new()
+	parent.add_child(anchor)
+	anchor.global_position = pos
+	var p := Sfx.play_attached(id, anchor, volume_db, 0.08)
+	if p == null:
+		anchor.queue_free()
+	else:
+		p.finished.connect(anchor.queue_free)

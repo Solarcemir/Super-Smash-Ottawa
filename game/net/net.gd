@@ -154,6 +154,24 @@ func report_loaded() -> void:
 		_loaded.rpc_id(1)
 
 
+## UI compatibility (ui/ uses these; same API as ui/dev/net_stub.gd).
+func my_peer_id() -> int:
+	return multiplayer.get_unique_id() if is_online() else 1
+
+
+func get_join_code() -> String:
+	return internet_code if not internet_code.is_empty() else lan_code
+
+
+func all_ready() -> bool:
+	if players.is_empty():
+		return false
+	for pid in players:
+		if not bool((players[pid] as Dictionary).get("ready", false)):
+			return false
+	return true
+
+
 ## Peers that finished loading the session (fighters only stream state to these).
 func is_loaded(peer_id: int) -> bool:
 	var p: Dictionary = players.get(peer_id, {})

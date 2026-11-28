@@ -31,6 +31,7 @@ func _claws() -> void:
 		var off := right * (0.25 * (k - 1))
 		Fx.beam(w, c + off + Vector3.UP * 0.5 - right * 0.4, c + off - Vector3.UP * 0.5 + right * 0.4, GREEN, 0.04, 0.22, 3.5)
 	Fx.burst(w, c, GREEN, 18, 7.0, 0.25, 0.3, 0.0, 50.0, fwd)
+	Fx.sound(w, &"slap", c, -4.0)
 
 
 func _steal() -> void:
@@ -53,6 +54,7 @@ func _steal() -> void:
 	caster.add_child(hb)
 	hb.position = Vector3(0, 1.0, 0)
 	Fx.text_pop(w, caster.global_position + Vector3.UP * 2.5, "YOINK!", GREEN, 110, 0.9)
+	Fx.sound(w, &"steal", caster.global_position)
 	await get_tree().create_timer(0.32).timeout
 	if is_instance_valid(hb):
 		hb.queue_free()
@@ -68,6 +70,7 @@ func _heart() -> void:
 	var ab := ability
 	c.add_status("giant", 8.0)
 	Fx.text_pop(w, c.global_position + Vector3.UP * 4.0, "HEART GREW 3 SIZES!", PINK, 120, 1.5)
+	Fx.sound(w, &"grow", c.global_position, 2.0)
 	Fx.burst(w, c.global_position + Vector3.UP * 1.5, PINK, 90, 12.0, 0.55, 1.0, 3.0)
 	Fx.flash(w, c.global_position + Vector3.UP * 2.0, PINK, 12.0, 30.0, 0.8)
 	var aura := Fx.trail(c, GREEN, 40, 0.7, 0.8, 80.0)
@@ -80,6 +83,7 @@ func _heart() -> void:
 		Fx.ring(w, p + Vector3.UP * 0.1, GREEN, 5.0, 0.35, 0.3)
 		Fx.burst(w, p, Color(0.8, 0.8, 0.8), 30, 8.0, 0.6, 0.6, -8.0, 80.0)
 		Fx.shake(w, p, 0.4, 40.0)
+		Fx.sound(w, &"stomp", p)
 		Hitbox.area(w, p + Vector3.UP, 6.5, c, ab)
 	if is_instance_valid(aura):
 		aura.queue_free()
@@ -87,3 +91,4 @@ func _heart() -> void:
 		c.hp = minf(c.hp + 200.0, c.def.max_hp)
 		Fx.burst(w, c.global_position + Vector3.UP * 2.0, PINK, 120, 10.0, 0.5, 1.2, 2.0)
 		Fx.text_pop(w, c.global_position + Vector3.UP * 3.0, "+200 HP", PINK, 110, 1.2)
+		Fx.sound(w, &"heart_burst", c.global_position)

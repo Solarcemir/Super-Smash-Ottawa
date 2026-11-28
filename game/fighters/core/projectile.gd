@@ -78,6 +78,7 @@ func _physics_process(dt: float) -> void:
 			homing_target = null
 			_hit.clear()
 			Fx.ring(get_parent(), global_position, f.def.aura_color, 2.0, 0.25, 0.2, Basis(Vector3.RIGHT, PI * 0.5))
+			Fx.sound(get_parent(), &"reflect", global_position)
 			return
 		_hit[f] = true
 		if multiplayer.is_server():

@@ -47,6 +47,7 @@ or changes an asset. Categories: **Original (jam)** / **Pre-jam (team)** / **Thi
 | 67 sound effects `game/audio/sfx/*.wav` (UI, hits, movement, KO, explosions, elements, per-character stingers incl. synthesized "ho ho ho", crowd cheer, original trumpet sting) | Original (jam) + AI-generated (procedural) | synthesized from scratch by `gen_sfx.py` (no samples, no third-party audio) |
 | Battle music `game/audio/music/music_battle.ogg` | Original (jam) arrangement + AI-generated (procedural) | melody "Jingle Bells" by James Lord Pierpont (1857), **public domain**; arrangement + synthesis by `gen_music.py` |
 | Menu music `game/audio/music/music_menu.ogg` | Original (jam) arrangement + AI-generated (procedural) | melody "Silent Night" by Franz Xaver Gruber (1818), **public domain**; arrangement + synthesis by `gen_music.py` |
+| Integration of HUD, music, match clock, results and sound hooks (`game/modes/session.gd`, `game/fighters/core/{fighter,fx,projectile}.gd`, Part A `*_fx.gd`, Net UI shims) | Original (jam) + AI-generated code | written with Claude (Anthropic); uses the team's own sounds above |
 
 Characters based on public figures are satirical caricatures; characters owned by others (if kept) are
 fan parodies and declared here with their owners.

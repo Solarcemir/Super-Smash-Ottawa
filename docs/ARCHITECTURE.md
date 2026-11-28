@@ -180,12 +180,23 @@ sandbox scene; in sessions use the actions above.
 
 ## Session API for the HUD and UI (implemented in `modes/session.gd`, node `/root/Session`)
 - `local_fighter: Fighter` → `get_telemetry()`: hp, max_hp, percent, cooldowns[3], cooldown_max[3],
-  ko, display_name, character_id, speed_ms. Ability names/icons: `local_fighter.def.abilities[i]`.
+  ko, alive, respawn_in, peer_id, player_name, display_name, character_id, speed_ms. Ability
+  names/icons: `local_fighter.def.abilities[i]`.
 - `fighters: Dictionary` {peer_id: Fighter}; `scores: Dictionary` {fighter_node_name: {display, peer,
   npc, kos, deaths}} (host-authoritative, synced); signals `scores_changed`,
   `kill_feed(attacker_display, victim_display)` (attacker "" = fell / no credit).
 - `camera: ActionCamera` (`add_trauma`, `push_in`, `first_person`), `controller.enabled` (disable input
   while a menu is open).
+- HUD (Part B `ui/hud.tscn`) is instanced by the session when it exists: `bind_fighter(local_fighter)`,
+  `set_score` on every `scores_changed`, `push_ko` with the fighters' aura colours, `set_match_time`.
+- Match: host-owned clock (`--match-time=<s>`, default 300, 0 = endless), synced every second. At 0
+  the arena freezes ("TIME!"), `UiKit.last_results = {"scores": [{peer_id, name, character_id, kos,
+  falls}]}` and every peer switches to `UiKit.RESULTS`. Battle music (`Music.play(&"music_battle")`)
+  starts with the session.
+- Sounds (Part B `audio/`): the feed renders in its own World3D, so 3D sounds must live there:
+  `fighter.sfx(&"id")` (follows the fighter) or `Fx.sound(world, &"id", pos)` (fixed point). The
+  fighter already plays jump/air_jump/land/dash/hit_light|medium|heavy/ko_star/respawn; abilities play
+  their own (see the Part A `<id>_fx.gd` scripts).
 - Characters without a `roster/<id>/character.tres` get 3 placeholder abilities
   (`fighters/core/placeholder_strike.tscn`) so every id is playable from day one.
 

@@ -191,6 +191,24 @@ func can_cast(slot: int) -> bool:
 		and _cooldowns[slot] <= 0.0 and _cast_lock <= 0.0 and stun_left <= 0.0
 
 
+var respawn_delay := 3.0     ## shown by the HUD while KO'd (the mode sets the real delay)
+var _ko_ms := 0
+var _was_on_floor := true
+var _last_vy := 0.0
+
+
+func _player_name() -> String:
+	if is_npc:
+		return def.display_name
+	var p: Dictionary = Net.players.get(peer_id, {})
+	return str(p.get("name", Net.local_name))
+
+
+## 3D one-shot that follows this fighter (in the fighters' world; see Fx.sound for fixed positions).
+func sfx(id: StringName, volume_db := 0.0) -> void:
+	Sfx.play_attached(id, self, volume_db, 0.08)
+
+
 func get_telemetry() -> Dictionary:
 	var cds: Array[float] = []
 	var cd_max: Array[float] = []
@@ -200,6 +218,8 @@ func get_telemetry() -> Dictionary:
 	return {
 		"character_id": def.id, "display_name": def.display_name, "hp": hp, "max_hp": def.max_hp,
 		"percent": percent, "cooldowns": cds, "cooldown_max": cd_max, "ko": ko,
+		"alive": not ko, "respawn_in": maxf(respawn_delay - float(Time.get_ticks_msec() - _ko_ms) / 1000.0, 0.0) if ko else 0.0,
+		"peer_id": peer_id, "player_name": _player_name(),
 		"speed_ms": Vector3(velocity.x, 0.0, velocity.z).length(),
 		# Keys the camera-feed OSD understands (it is hidden in the brawl profile, but keep them valid).
 		"alt_m": 0.0, "throttle": 0.0, "flight_time_s": 0.0, "battery_v": 16.0,
@@ -282,6 +302,8 @@ func _move(dt: float) -> void:
 
 	if on_floor:
 		_air_jumps_left = def.air_jumps
+		if not _was_on_floor and _last_vy < -10.0:
+			sfx(&"land_heavy" if _last_vy < -28.0 else &"land", -4.0)
 	else:
 		velocity.y -= GRAVITY * dt
 		if jump and velocity.y < -GLIDE_FALL_SPEED:
@@ -289,16 +311,21 @@ func _move(dt: float) -> void:
 	if jump and not _jump_prev and stun_left <= 0.0 and _move_mult() > 0.3:
 		if on_floor:
 			velocity.y = def.jump_velocity
+			sfx(&"super_jump", -3.0)
 		elif _air_jumps_left > 0:
 			velocity.y = def.jump_velocity * 0.75
 			_air_jumps_left -= 1
+			sfx(&"air_jump", -3.0)
 	_jump_prev = jump
+	_was_on_floor = on_floor
+	_last_vy = velocity.y
 
 	if bool(_input.get("dash", false)) and _dash_cd <= 0.0 and _dash_left <= 0.0 and stun_left <= 0.0 and _move_mult() > 0.3:
 		_dash_dir = wish.normalized() if wish.length() > 0.1 else -global_basis.z
 		_dash_left = DASH_TIME
 		_dash_cd = DASH_COOLDOWN
 		invulnerable = true
+		sfx(&"dash", -2.0)
 
 	var hv := Vector3(velocity.x, 0.0, velocity.z)
 	if _dash_left > 0.0:
@@ -434,6 +461,7 @@ func _receive_hit(d: Dictionary) -> void:
 		_cooldowns[AbilityDef.Slot.POWER] = maxf(_cooldowns[AbilityDef.Slot.POWER], 8.0)
 		if attacker and def.abilities.size() > 1:
 			attacker.borrow_power(def.abilities[AbilityDef.Slot.POWER])
+	sfx(&"hit_light" if info.damage < 45.0 else (&"hit_medium" if info.damage < 80.0 else &"hit_heavy"))
 	Fx.hit_spark(get_parent(), global_position + Vector3.UP * 1.1,
 		attacker.def.aura_color if attacker else Color(1, 0.9, 0.6), info.damage)
 	stun_left = maxf(stun_left, info.stun)
@@ -451,6 +479,8 @@ func _receive_hit(d: Dictionary) -> void:
 
 
 func _ko_fx() -> void:
+	_ko_ms = Time.get_ticks_msec()
+	Fx.sound(get_parent(), &"ko_star", global_position, 2.0)
 	var p := global_position + Vector3.UP
 	Fx.explosion(get_parent(), p, def.aura_color, 3.0, Color(1, 1, 0.85))
 	Fx.text_pop(get_parent(), p + Vector3.UP * 1.5, "K.O.!", Color(1.0, 0.85, 0.2), 140)
@@ -501,6 +531,7 @@ func _respawn(xform: Transform3D) -> void:
 	invulnerable = true
 	_protect_left = SPAWN_PROTECT
 	statuses.clear()
+	sfx(&"respawn", -2.0)
 	_borrowed_power = null
 	reset_physics_interpolation()
 	Fx.burst(get_parent(), xform.origin + Vector3.UP, def.aura_color, 50, 6.0, 0.4, 0.9, 4.0, 25.0)

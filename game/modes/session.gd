@@ -37,6 +37,9 @@ func _ready() -> void:
 	Quality.apply(Quality.pick(str(args.get("quality", "auto"))), feed)
 	feed.set_profile_name("brawl")
 	world_root = feed.get_world_root()
+	var vp := feed.get_node_or_null("Viewport") as SubViewport
+	if vp:
+		vp.audio_listener_enable_3d = true  # 3D sounds live in the feed's own World3D
 
 	level = (load(LEVEL_SCENE) as PackedScene).instantiate()
 	world_root.add_child(level)
@@ -59,6 +62,7 @@ func _ready() -> void:
 	controller.name = "PlayerController"
 	controller.camera = camera
 	add_child(controller)
+	_setup_hud_and_music(args)
 
 	if args.has("character"):
 		Net.local_character = str(args["character"])
@@ -130,6 +134,7 @@ func _rpc_spawn(pid: int, char_id: String, xf: Transform3D) -> void:
 	f.knocked_out.connect(_on_knocked_out.bind(f))
 	f.damaged.connect(_on_damaged.bind(f))
 	f.ability_cast.connect(_on_cast.bind(f))
+	f.respawn_delay = RESPAWN_DELAY
 	if not scores.has(String(f.name)):
 		scores[String(f.name)] = {"display": f.def.display_name, "peer": pid, "npc": f.is_npc, "kos": 0, "deaths": 0}
 		scores_changed.emit()
@@ -141,6 +146,8 @@ func _rpc_spawn(pid: int, char_id: String, xf: Transform3D) -> void:
 		camera.target = f
 		camera.yaw = xf.basis.get_euler().y
 		feed.set_tracking(f, null)
+		if hud and hud.has_method("bind_fighter"):
+			hud.call("bind_fighter", f)
 
 
 func _on_player_left(pid: int) -> void:
@@ -159,6 +166,7 @@ func _physics_process(dt: float) -> void:
 	_debug_tools(dt)
 	if Net.is_online() and not multiplayer.is_server():
 		return
+	_tick_clock(dt)
 	for pid in fighters:
 		var f: Fighter = fighters[pid]
 		if f.ko:
@@ -216,7 +224,7 @@ func _on_knocked_out(_by_peer: int, f: Fighter) -> void:
 		scores[credit]["kos"] = int(scores[credit]["kos"]) + 1
 	_sync_scores.rpc(scores)
 	scores_changed.emit()
-	_rpc_kill_feed.rpc(_display(credit) if credit != "" else "", _display(victim))
+	_rpc_kill_feed.rpc(_display(credit) if credit != "" else "", _display(victim), _color_of(credit), _color_of(victim))
 	await get_tree().create_timer(RESPAWN_DELAY).timeout
 	if is_instance_valid(f):
 		_respawn_now(f)
@@ -238,8 +246,100 @@ func _sync_scores(s: Dictionary) -> void:
 
 
 @rpc("authority", "call_local", "reliable")
-func _rpc_kill_feed(attacker_display: String, victim_display: String) -> void:
+func _rpc_kill_feed(attacker_display: String, victim_display: String, attacker_color: Color, victim_color: Color) -> void:
 	kill_feed.emit(attacker_display, victim_display)
+	if hud and hud.has_method("push_ko"):
+		hud.call("push_ko", attacker_display, victim_display, attacker_color, victim_color)
+
+
+func _color_of(fighter_name: String) -> Color:
+	if fighter_name == "":
+		return Color(0.8, 0.8, 0.8)
+	var f := world_root.get_node_or_null(NodePath(fighter_name)) as Fighter
+	return f.def.aura_color if f else Color(0.8, 0.8, 0.8)
+
+
+# ---------------------------------------------------------------- HUD (ui/hud.tscn, Part B), music, match clock
+
+var hud: Node
+var match_seconds := 300.0     ## --match-time=<s>; 0 = endless sandbox
+var _time_left := 0.0
+var _clock_acc := 0.0
+var _ended := false
+
+
+func _setup_hud_and_music(args: Dictionary) -> void:
+	match_seconds = float(args.get("match-time", "300"))
+	_time_left = match_seconds
+	if ResourceLoader.exists("res://ui/hud.tscn"):
+		hud = (load("res://ui/hud.tscn") as PackedScene).instantiate()
+		add_child(hud)
+		scores_changed.connect(_push_scores_to_hud)
+		if hud.has_method("set_match_time"):
+			hud.call("set_match_time", match_seconds if match_seconds > 0.0 else 0.0, match_seconds > 0.0)
+	Music.play(&"music_battle", 1.0)
+
+
+func _push_scores_to_hud() -> void:
+	if hud == null or not hud.has_method("set_score"):
+		return
+	for k in scores:
+		var e: Dictionary = scores[k]
+		if not bool(e.get("npc", false)):
+			hud.call("set_score", int(e.get("peer", 0)), int(e.get("kos", 0)), int(e.get("deaths", 0)))
+
+
+## Host: count the match down, sync the clock every second, end the match at 0.
+func _tick_clock(dt: float) -> void:
+	if match_seconds <= 0.0 or _ended:
+		return
+	_time_left -= dt
+	_clock_acc += dt
+	if _clock_acc >= 1.0:
+		_clock_acc = 0.0
+		_rpc_clock.rpc(maxf(_time_left, 0.0))
+	if _time_left <= 0.0:
+		_ended = true
+		var results: Array = []
+		for k in scores:
+			var e: Dictionary = scores[k]
+			if bool(e.get("npc", false)):
+				continue
+			var pid := int(e.get("peer", 1))
+			var pinfo: Dictionary = Net.players.get(pid, {})
+			var f: Fighter = fighters.get(pid)
+			results.append({"peer_id": pid, "name": str(pinfo.get("name", Net.local_name)),
+				"character_id": String(f.def.id) if f else "", "kos": int(e.get("kos", 0)), "falls": int(e.get("deaths", 0))})
+		_rpc_end_match.rpc(results)
+
+
+@rpc("authority", "call_local", "unreliable_ordered")
+func _rpc_clock(t: float) -> void:
+	if hud and hud.has_method("set_match_time"):
+		hud.call("set_match_time", t, true)
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_end_match(results: Array) -> void:
+	print("[session] match over: %s" % [results])
+	UiKit.last_results = {"scores": results}
+	# Freeze the arena and stop streaming state, so no packet arrives for a fighter that no longer exists.
+	for pid in Net.players:
+		(Net.players[pid] as Dictionary)["loaded"] = false
+	Net.local_loaded = false
+	controller.enabled = false
+	for k in fighters:
+		var f: Fighter = fighters[k]
+		if is_instance_valid(f):
+			f.set_physics_process(false)
+	if local_fighter:
+		Fx.text_pop(world_root, local_fighter.global_position + Vector3.UP * 3.0, "TIME!", Color(1.0, 0.85, 0.2), 180, 1.6)
+	Sfx.play(&"crowd_cheer")
+	Music.play(&"music_menu", 1.5)
+	await get_tree().create_timer(1.6).timeout
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var next := UiKit.RESULTS if ResourceLoader.exists(UiKit.RESULTS) else "res://modes/launcher.tscn"
+	get_tree().change_scene_to_file(next)
 
 
 ## Impact feel on every peer: hitstop for the attacker, camera shake for whoever is involved locally.
@@ -321,8 +421,9 @@ func _show_attribution(text: String) -> void:
 	label.add_theme_color_override("font_color", Color(1, 1, 1, 0.75))
 	label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	label.add_theme_constant_override("outline_size", 4)
-	label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 10)
-	label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	# Bottom centre: the HUD uses the bottom corners (player card, ability slots).
+	label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 6)
+	label.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	label.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	layer.add_child(label)
 	add_child(layer)

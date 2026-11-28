@@ -32,7 +32,7 @@ holds (`--bench`), assets declared, PR merged into `main`.
 - [x] **T0.3 (A) Net session** — `net/`: host/join (ENet), UPnP + join code, players dict, character
   choice sync, `MultiplayerSpawner` of fighters in the session, movement sync.
   *Accept:* two instances on one PC (and two PCs on LAN) see each other running and jumping.
-- [ ] **T0.4 (B) Dummy fighter + first ability path** — `fighters/roster/dummy/` with 3 placeholder
+- [ ] **T0.4 (B) Dummy fighter + first ability path** (the `vfx/` part is merged; `roster/dummy/` still open) — `fighters/roster/dummy/` with 3 placeholder
   abilities (punch hitbox, projectile, AoE) using `AbilityEffect` + `Hitbox`; `vfx/` first shared
   effects (hit spark, explosion, shockwave). *Accept:* abilities cast, show VFX on both peers.
 
@@ -44,7 +44,7 @@ holds (`--bench`), assets declared, PR merged into `main`.
   hitstop + camera shake. *Accept:* 1v1 dummy vs dummy on LAN, KOs counted on both screens.
 - [x] **T1.2 (A) ActionCamera** — `fighters/core/action_camera.gd`: third-person orbit with collision,
   wheel zoom, V first/third person, ultimate push-in. *Accept:* never clips through buildings.
-- [ ] **T1.3 (B) HUD** — `ui/hud.*`: hp/percent, 3 ability icons with cooldown sweeps, KO feed,
+- [x] **T1.3 (B) HUD** (merged; A wired it into `modes/session.gd`) — `ui/hud.*`: hp/percent, 3 ability icons with cooldown sweeps, KO feed,
   scoreboard on Tab, join code display for host. Reads `Fighter.get_telemetry()`.
 - [x] **T1.4 (A) Humanoid rig + animation library + anime shading** (done via T1.6/T1.7) — shared skeleton, retargeted
   animations (idle, run, jump, fall, dash, hit, KO, attack1-3), AnimationTree on Fighter driven by state;
@@ -71,7 +71,7 @@ holds (`--bench`), assets declared, PR merged into `main`.
   (global `snow` uniform), falling snow, Christmas lights along roof edges and lamp posts, a big tree on
   Parliament Hill, decorations at the Rideau Centre, presets `snowy_day` and `christmas_eve`; tune the
   background so anime characters sit well in it. *Accept:* reads as Christmas from street and rooftop, 60 fps.
-- [ ] **T2.5 (B) Audio** — `audio/`: music loop, per-ability sfx, hit/KO sfx, UI sounds (CC0, declared).
+- [x] **T2.5 (B) Audio** (merged; A added fighter + Part A ability sounds and battle music) — `audio/`: music loop, per-ability sfx, hit/KO sfx, UI sounds (CC0, declared).
 
 ## M3 — Polish and submission
 - [ ] **T3.1 (A) Performance + netcode pass** — 2 players + 6 NPCs + ultimates at 60 fps; interpolation

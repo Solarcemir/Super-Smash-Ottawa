@@ -31,6 +31,7 @@ func _elbows_up() -> void:
 	Fx.burst(w, p, MAPLE, 24, 8.0, 0.35, 0.45, -5.0, 60.0, fwd)
 	Fx.burst(w, p, WHITE, 10, 6.0, 0.2, 0.3, -2.0)
 	Fx.text_pop(w, p + Vector3.UP * 0.8, "ELBOWS UP!", MAPLE, 80, 0.7)
+	Fx.sound(w, &"swing_heavy", p, -4.0)
 
 
 func _rate_cut() -> void:
@@ -38,6 +39,7 @@ func _rate_cut() -> void:
 	var from := caster.global_position + Vector3.UP * 1.3 - caster.global_basis.z * 0.6
 	var dir := (aim_point - from).normalized()
 	var p := Projectile.spawn(w, from, dir * 26.0, caster, ability, 0.6)
+	Fx.sound(w, &"rate_cut", from)
 	p.lifetime = 2.5
 	p.extra = {"status": {"slow": 4.0}}
 	# Spinning sign: white disc with the red "-0.25%".
@@ -63,6 +65,7 @@ func _rate_cut() -> void:
 	p.on_impact = func(pos: Vector3, hit: Fighter) -> void:
 		Fx.burst(w, pos, MAPLE, 30, 7.0, 0.35, 0.45, -3.0)
 		Fx.ring(w, pos, WHITE, 2.0, 0.3)
+		Fx.sound(w, &"pop", pos, -4.0)
 		if hit:
 			Fx.text_pop(w, pos + Vector3.UP, "RATES CUT!", MAPLE, 90, 0.9)
 
@@ -72,6 +75,7 @@ func _counter_tariffs() -> void:
 	var c := caster
 	c.add_status("reflect", 5.0)
 	Fx.text_pop(w, c.global_position + Vector3.UP * 3.5, "COUNTER-TARIFFS!", MAPLE, 120, 1.4)
+	Fx.sound(w, &"shield_up", c.global_position, 2.0)
 	Fx.flash(w, c.global_position + Vector3.UP * 1.5, MAPLE, 10.0, 25.0, 0.6)
 	Fx.ring(w, c.global_position + Vector3.UP * 0.1, MAPLE, 6.0, 0.45)
 	Fx.shake(w, c.global_position, 0.4, 40.0)
