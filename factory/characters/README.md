@@ -46,3 +46,11 @@ Examples: `specs/spiderman.py` (anime human: recoloured body, mask, ears, hat) a
 | `kit.hair_spikes(rgb, count, length, radius, style)` | anime hair: `spiky`, `swept`, `short` |
 | `kit.surface_point(height_frac, side, out)` | point on the front of the head (for face parts) |
 | `kit.bone_head(name)`, `kit.bone_tail(name)`, `kit.head_center()`, `kit.forward`, `kit.right` | positions |
+
+## Put it in the game
+1. Copy `game/fighters/roster/frosty/character.tres` to `game/fighters/roster/<id>/character.tres` and
+   change `id`, `display_name`, the two paths, `aura_color`, stats and the `anim_*` names (any of the 46
+   shared animations, list in docs/ARCHITECTURE.md). Leave `abilities` empty to get placeholder powers.
+2. Play it: `bash tools/godot.sh run -- --session --character=<id> --dummy=frosty`
+   (`--demo-attack` makes your fighter chase the dummy and use all 3 abilities; add `--shot=../shots/x.png`).
+The game applies the anime toon shader + outline and the animations automatically.

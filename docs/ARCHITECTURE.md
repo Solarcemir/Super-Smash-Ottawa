@@ -55,7 +55,17 @@ class_name CharacterDef extends Resource          # fighters/core/character_def.
 @export var move_speed := 8.0
 @export var jump_velocity := 36.0                  # with Fighter.GRAVITY 30: ~21 m jump, ~34 m with air jump
 @export var air_jumps := 1
-@export var abilities: Array[AbilityDef] = []      # exactly 3: [BASIC, POWER, ULTIMATE]
+@export var abilities: Array[AbilityDef] = []      # exactly 3: [BASIC, POWER, ULTIMATE]; empty = placeholders
+@export var model_yaw := 180.0                     # charkit models face +Z after export
+@export var model_scale := 1.0
+@export var anim_basic: Array[StringName] = [&"Punch_Jab", &"Punch_Cross"]  # combo, from ual1.glb
+@export var anim_power: StringName = &"Spell_Simple_Shoot"
+@export var anim_ultimate: StringName = &"Sword_Attack"
+# Shared animations available (fighters/core/anim/ual1.glb): Idle Walk Jog_Fwd Sprint Jump_Start Jump
+# Jump_Land Roll Punch_Jab Punch_Cross Punch_Enter Spell_Simple_Shoot Spell_Simple_Enter Sword_Attack
+# Hit_Chest Hit_Head Death01 Dance Interact Push Crouch_Idle Pistol_Shoot ... (46 total).
+# Models: factory/characters (charkit) -> roster/<id>/model.glb; Fighter applies fighters/core/toon.gd
+# (anime toon + outline) and FighterAnimator (state -> animation) automatically.
 
 class_name AbilityDef extends Resource            # fighters/core/ability_def.gd
 enum Slot { BASIC, POWER, ULTIMATE }

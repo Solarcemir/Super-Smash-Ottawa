@@ -15,9 +15,9 @@ const PRESETS := {
 	"snowy_day": {
 		"pano": "", "az": 235.0, "el": 30.0, "sky_top": Color(0.5, 0.67, 0.9), "sky_hor": Color(0.88, 0.92, 0.97), "sky_ground": Color(0.78, 0.76, 0.74),
 		"sky_energy": 1.0, "sun_color": Color(1.0, 0.94, 0.86), "sun_energy": 2.4, "sun_soft": 1.2,
-		"ambient": 1.6, "exposure": 0.62, "fog": 0.0011, "fog_color": Color(0.74, 0.83, 0.95), "vfog": 0.0,
+		"ambient": 1.35, "exposure": 0.5, "fog": 0.0011, "fog_color": Color(0.74, 0.83, 0.95), "vfog": 0.0,
 		"glow": 0.45, "glow_thr": 1.5, "wet": 0.0, "rain": 0.0, "night": 0.0, "snow": 1.0, "snowfall": 0.55, "ssr": false, "auto_ev": false,
-		"ev_mult": 1.0, "ev_min": 50.0, "ev_max": 1600.0, "sat": 1.15, "contrast": 1.05,
+		"ev_mult": 1.0, "ev_min": 50.0, "ev_max": 1600.0, "sat": 1.15, "contrast": 1.1,
 	},
 	"christmas_eve": {
 		"pano": "", "az": 215.0, "el": 34.0, "sky_top": Color(0.02, 0.05, 0.2), "sky_hor": Color(0.32, 0.24, 0.45), "sky_ground": Color(0.12, 0.12, 0.2), "sky_energy": 1.0, "sun_color": Color(0.55, 0.68, 1.0), "sun_energy": 0.9, "sun_soft": 1.5,

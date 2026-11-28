@@ -383,8 +383,19 @@ func _respawn(xform: Transform3D) -> void:
 func _build_visual() -> void:
 	for c in visual.get_children():
 		c.queue_free()
+	var old_anim := get_node_or_null("Animator")
+	if old_anim:
+		old_anim.queue_free()
 	if def.model_scene:
-		visual.add_child(def.model_scene.instantiate())
+		var model := def.model_scene.instantiate() as Node3D
+		model.rotation.y = deg_to_rad(def.model_yaw)
+		model.scale = Vector3.ONE * def.model_scale
+		visual.add_child(model)
+		Toon.apply(model)
+		var animator := FighterAnimator.new()
+		animator.name = "Animator"
+		add_child(animator)
+		animator.setup(self, model)
 		return
 	# Placeholder until the character has a model: capsule in its signature colour + a facing nose.
 	var body := MeshInstance3D.new()

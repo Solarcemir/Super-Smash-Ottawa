@@ -46,7 +46,7 @@ holds (`--bench`), assets declared, PR merged into `main`.
   wheel zoom, V first/third person, ultimate push-in. *Accept:* never clips through buildings.
 - [ ] **T1.3 (B) HUD** — `ui/hud.*`: hp/percent, 3 ability icons with cooldown sweeps, KO feed,
   scoreboard on Tab, join code display for host. Reads `Fighter.get_telemetry()`.
-- [ ] **T1.4 (A) Humanoid rig + animation library + anime shading** — shared skeleton, retargeted
+- [x] **T1.4 (A) Humanoid rig + animation library + anime shading** (done via T1.6/T1.7) — shared skeleton, retargeted
   animations (idle, run, jump, fall, dash, hit, KO, attack1-3), AnimationTree on Fighter driven by state;
   `fighters/core/toon.gdshader` (cel shading, rim light) + outline pass usable by every character model.
   Declare sources.
@@ -56,10 +56,10 @@ holds (`--bench`), assets declared, PR merged into `main`.
 ## M2 — Content (parallel; one folder per character, no conflicts)
 - [x] **T1.6 (A) charkit** — `factory/characters/`: procedural Blender toolkit, one spec per character,
   shared UAL1 skeleton (CC0), exports `roster/<id>/model.glb` + `portrait.png`. Examples: frosty, spiderman.
-- [ ] **T1.7 (A) Models in game** — load `model.glb` in Fighter, anime toon shader + outline, UAL1
+- [x] **T1.7 (A) Models in game** — load `model.glb` in Fighter, anime toon shader + outline, UAL1
   animation library driven by fighter state (idle/run/jump/fall/dash/hit/KO/3 attacks), `character.tres`
   for frosty + spiderman as the reference for everyone.
-- [ ] **T2.0 Models (both, charkit)** — A: `specs/{grinch,rudolph,frosty,spiderman,carney}.py`;
+- [ ] **T2.0 Models (both, charkit)** — A: `specs/{grinch,rudolph,frosty,spiderman,carney}.py` (first drafts done + character.tres, placeholder abilities);
   B: `specs/{santa,tungtung,cena,trump,kim,jensen}.py`. See `factory/characters/README.md`.
 - [ ] **T2.1 (A) Roster part A** — `roster/grinch`, `roster/rudolph`, `roster/frosty`, `roster/spiderman`
   (incl. web-swing), `roster/carney`.

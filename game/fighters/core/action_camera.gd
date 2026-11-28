@@ -16,11 +16,11 @@ const AIM_MASK := (1 << 0) | (1 << 2) | (1 << 4)  ## world_static, player, npc
 var target: Fighter
 var yaw := 0.0
 var pitch := deg_to_rad(-14.0)
-var distance := 6.5
+var distance := 4.8
 var first_person := false
 var camera: Camera3D
 
-var _dist_smooth := 6.5
+var _dist_smooth := 4.8
 var _trauma := 0.0
 var _t := 0.0
 

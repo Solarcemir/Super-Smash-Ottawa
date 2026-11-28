@@ -13,7 +13,15 @@ extends Resource
 @export var move_speed := 8.0
 @export var jump_velocity := 36.0        ## with Fighter.GRAVITY 30 -> ~21 m: rooftop to rooftop
 @export var air_jumps := 1
-@export var abilities: Array[AbilityDef] = []  ## exactly 3: [BASIC, POWER, ULTIMATE]
+@export var abilities: Array[AbilityDef] = []  ## exactly 3: [BASIC, POWER, ULTIMATE]; empty = placeholders
+
+@export_group("Model and animation")
+@export var model_yaw := 180.0           ## charkit models face +Z after export; the fighter faces -Z
+@export var model_scale := 1.0
+## Animations from the shared library (fighters/core/anim/ual1.glb) played for each slot.
+@export var anim_basic: Array[StringName] = [&"Punch_Jab", &"Punch_Cross"]  ## combo, cycles
+@export var anim_power: StringName = &"Spell_Simple_Shoot"
+@export var anim_ultimate: StringName = &"Sword_Attack"
 
 
 const ROSTER_DIR := "res://fighters/roster/%s/character.tres"
@@ -25,7 +33,10 @@ static func load_by_id(char_id: StringName) -> CharacterDef:
 	if ResourceLoader.exists(path):
 		var res: Resource = load(path)
 		if res is CharacterDef:
-			return res
+			var cd := res as CharacterDef
+			if cd.abilities.is_empty():
+				cd.abilities = placeholder_abilities()  # model first, abilities later
+			return cd
 	var d := CharacterDef.new()
 	d.id = char_id
 	d.display_name = String(char_id).capitalize()

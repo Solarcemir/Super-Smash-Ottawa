@@ -70,6 +70,24 @@ func _ready() -> void:
 	Net.peer_loaded.connect(_on_peer_loaded)
 	Net.player_left.connect(_on_player_left)
 	Net.report_loaded()
+	if args.has("dummy") and (not Net.is_online() or multiplayer.is_server()):
+		_spawn_dummy(str(args["dummy"]))
+
+
+## --dummy=<id>: host-owned target fighter standing 4 m in front of the spawn (test abilities/animations).
+func _spawn_dummy(char_id: String) -> void:
+	var f: Fighter = FIGHTER_SCENE.instantiate()
+	f.name = "NPC_dummy"
+	f.setup(CharacterDef.load_by_id(StringName(char_id)), 1, true)
+	world_root.add_child(f)
+	var base := _spawns[0]
+	f.global_transform = Transform3D(base.basis.rotated(Vector3.UP, PI), base.origin - base.basis.z * 4.0)
+	f.net_pos = f.global_position
+	f.reset_physics_interpolation()
+	fighters[-1] = f
+	f.knocked_out.connect(_on_knocked_out.bind(f))
+	f.damaged.connect(_on_damaged.bind(f))
+	scores[String(f.name)] = {"display": f.def.display_name + " (dummy)", "peer": 1, "npc": true, "kos": 0, "deaths": 0}
 
 
 func _user_args() -> Dictionary:
@@ -88,6 +106,8 @@ func _on_peer_loaded(pid: int) -> void:
 		return
 	if Net.is_online() and pid != 1:
 		for existing in fighters:
+			if int(existing) < 0:
+				continue  # local test dummies are not replicated
 			var f: Fighter = fighters[existing]
 			_rpc_spawn.rpc_id(pid, existing, String(f.def.id), f.global_transform)
 	_rpc_spawn.rpc(pid, Net.character_of(pid), _spawns[fighters.size() % _spawns.size()])

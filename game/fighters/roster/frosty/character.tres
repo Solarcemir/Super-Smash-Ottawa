@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="CharacterDef" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://fighters/core/character_def.gd" id="1_def"]
+[ext_resource type="PackedScene" path="res://fighters/roster/frosty/model.glb" id="2_model"]
+[ext_resource type="Texture2D" path="res://fighters/roster/frosty/portrait.png" id="3_portrait"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"frosty"
+display_name = "Frosty"
+portrait = ExtResource("3_portrait")
+model_scene = ExtResource("2_model")
+aura_color = Color(0.55, 0.85, 1, 1)
+max_hp = 1150.0
+weight = 1.3
+move_speed = 7.0
+jump_velocity = 34.0
+air_jumps = 1
+anim_basic = Array[StringName]([&"Punch_Jab", &"Punch_Cross"])
+anim_power = &"Spell_Simple_Shoot"
+anim_ultimate = &"Spell_Simple_Shoot"
