@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="FeedProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://signal/feed_profile.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+use_upscaler = false
+mesh_lod_threshold = 1.5
+ca = 0.006
+highlight_gain = 1.18
+halation = 0.55
+halation_threshold = 0.7
+halation_radius = 5.0
+grain = 0.02
+grain_dark_boost = 5.0
+sharpen = 0.35
+luma_blur = 0.9
+chroma_blur = 3.5
+dot_crawl = 0.025
+interlace = 0.07
+uses_signal = false

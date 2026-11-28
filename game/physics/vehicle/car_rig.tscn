@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://physics/vehicle/car_rig.gd" id="1_car"]
+
+[node name="CarRig" type="RigidBody3D" groups=["rig"]]
+script = ExtResource("1_car")

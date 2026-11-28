@@ -1,0 +1,91 @@
+{
+ "_comment": "Hand-tuned Ottawa overrides. Footprints, heights, colours and roof shapes come from OSM (fetch_city.py); this file only adds what OSM lacks. Ids verified against city.json 2026-11-26.",
+ "buildings": [
+  {
+   "id": 948437579,
+   "comment": "Peace Tower upper stage (OSM part, 92.2 m, copper pyramid roof 22 m): pointed roof + 4 clock faces + finial",
+   "roof_shape": "pyramidal",
+   "roof_h": 22,
+   "sign": {},
+   "features": [
+    {
+     "type": "clock",
+     "at": [
+      0,
+      0
+     ],
+     "y": 66,
+     "r": 2.8,
+     "r_tower": 3.97,
+     "faces": [
+      -58.9,
+      30.5,
+      120.7,
+      -148.9
+     ]
+    },
+    {
+     "type": "spire",
+     "at": [
+      0,
+      0
+     ],
+     "y0": 92.0,
+     "r": 0.45,
+     "h": 7,
+     "sides": 6,
+     "color": "#6aa391"
+    }
+   ]
+  },
+  {
+   "id": 68665449,
+   "comment": "Tabaret Hall (OSM: name Tabaret Hall, 12.8 m, University of Ottawa)",
+   "wall": "#d8d1bd",
+   "sign": {
+    "text": "University of Ottawa | Université d'Ottawa",
+    "color": "#8F001A"
+   },
+   "portico": {
+    "n": 8,
+    "span": 15,
+    "r": 0.55,
+    "h": 8.2,
+    "depth": 2.4,
+    "color": "#e2dccb"
+   }
+  },
+  {
+   "name_match": "Centre Block",
+   "sign": {}
+  },
+  {
+   "name_match": "Peace Tower",
+   "sign": {}
+  },
+  {
+   "name_match": "East Block",
+   "sign": {}
+  },
+  {
+   "name_match": "West Block",
+   "sign": {}
+  },
+  {
+   "name_match": "Library of Parliament",
+   "sign": {}
+  },
+  {
+   "name_match": "Confederation Building",
+   "sign": {}
+  },
+  {
+   "name_match": "Supreme Court of Canada",
+   "sign": {}
+  },
+  {
+   "name_match": "Wellington Building",
+   "sign": {}
+  }
+ ]
+}

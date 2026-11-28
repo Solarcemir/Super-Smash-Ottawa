@@ -1,0 +1,202 @@
+{
+ "fir_tree_01_a_near": {
+  "tris": 38729,
+  "height_m": 18.97,
+  "dims_m": [
+   6.61,
+   18.97,
+   6.52
+  ],
+  "bytes": 18379640
+ },
+ "fir_tree_01_a_far": {
+  "tris": 7758,
+  "height_m": 19.09,
+  "dims_m": [
+   6.93,
+   19.09,
+   6.7
+  ],
+  "bytes": 16288120
+ },
+ "fir_tree_01_b_near": {
+  "tris": 31550,
+  "height_m": 14.08,
+  "dims_m": [
+   5.63,
+   14.08,
+   6.08
+  ],
+  "bytes": 17823912
+ },
+ "fir_tree_01_b_far": {
+  "tris": 7745,
+  "height_m": 14.19,
+  "dims_m": [
+   5.8,
+   14.19,
+   6.22
+  ],
+  "bytes": 16287276
+ },
+ "fir_tree_01_c_near": {
+  "tris": 17407,
+  "height_m": 14.55,
+  "dims_m": [
+   6.35,
+   14.55,
+   6.01
+  ],
+  "bytes": 16765516
+ },
+ "fir_tree_01_c_far": {
+  "tris": 7765,
+  "height_m": 14.55,
+  "dims_m": [
+   6.36,
+   14.55,
+   6.01
+  ],
+  "bytes": 16296000
+ },
+ "pine_tree_01_a_near": {
+  "tris": 40198,
+  "height_m": 20.31,
+  "dims_m": [
+   7.76,
+   20.31,
+   8.05
+  ],
+  "bytes": 20673420
+ },
+ "pine_tree_01_a_far": {
+  "tris": 7756,
+  "height_m": 20.52,
+  "dims_m": [
+   7.71,
+   20.52,
+   7.77
+  ],
+  "bytes": 19424748
+ },
+ "pine_tree_01_b_near": {
+  "tris": 38399,
+  "height_m": 14.4,
+  "dims_m": [
+   7.16,
+   14.4,
+   7.76
+  ],
+  "bytes": 20607192
+ },
+ "pine_tree_01_b_far": {
+  "tris": 7738,
+  "height_m": 14.73,
+  "dims_m": [
+   6.66,
+   14.73,
+   7.0
+  ],
+  "bytes": 19414960
+ },
+ "pine_tree_01_c_near": {
+  "tris": 38397,
+  "height_m": 17.47,
+  "dims_m": [
+   7.84,
+   17.47,
+   7.78
+  ],
+  "bytes": 20617916
+ },
+ "pine_tree_01_c_far": {
+  "tris": 7733,
+  "height_m": 17.1,
+  "dims_m": [
+   7.45,
+   17.1,
+   7.0
+  ],
+  "bytes": 19418716
+ },
+ "fir_sapling_medium_a_near": {
+  "tris": 16806,
+  "height_m": 9.15,
+  "dims_m": [
+   5.06,
+   9.15,
+   5.32
+  ],
+  "bytes": 15936760
+ },
+ "fir_sapling_medium_a_far": {
+  "tris": 6770,
+  "height_m": 8.5,
+  "dims_m": [
+   5.06,
+   8.5,
+   5.32
+  ],
+  "bytes": 15657668
+ },
+ "fir_sapling_medium_b_near": {
+  "tris": 11886,
+  "height_m": 7.93,
+  "dims_m": [
+   4.95,
+   7.93,
+   5.43
+  ],
+  "bytes": 15768004
+ },
+ "fir_sapling_medium_b_far": {
+  "tris": 5559,
+  "height_m": 7.87,
+  "dims_m": [
+   4.95,
+   7.87,
+   5.43
+  ],
+  "bytes": 15588072
+ },
+ "fir_sapling_medium_c_near": {
+  "tris": 11074,
+  "height_m": 5.94,
+  "dims_m": [
+   4.32,
+   5.94,
+   4.05
+  ],
+  "bytes": 15735196
+ },
+ "fir_sapling_medium_c_far": {
+  "tris": 5121,
+  "height_m": 5.97,
+  "dims_m": [
+   4.32,
+   5.97,
+   4.04
+  ],
+  "bytes": 15565892
+ },
+ "tree_small_02_main_near": {
+  "tris": 39668,
+  "height_m": 4.56,
+  "dims_m": [
+   2.88,
+   4.56,
+   4.24
+  ],
+  "bytes": 23095312
+ },
+ "tree_small_02_main_far": {
+  "tris": 7760,
+  "height_m": 4.51,
+  "dims_m": [
+   2.81,
+   4.51,
+   4.16
+  ],
+  "bytes": 21155236
+ }
+}

@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="FeedProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://signal/feed_profile.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+osd_style = "dashcam"
+uses_signal = false
+fov = 95.0
+distortion = 0.07
+zoom = 1.06
+vignette = 0.3
+ca = 0.002
+highlight_gain = 1.2
+halation = 0.25
+grain = 0.01
+sharpen = 0.55
+luma_blur = 0.1
+chroma_blur = 1.2
+chroma_delay = 0.0
+dot_crawl = 0.0
+interlace = 0.0
+saturation = 0.92
+jitter = 0.0
+snow = 0.0
+tear = 0.0
+dropout = 0.0
+killer = 0.0
+hold_below = 0.0
+flare = 0.5
+glare = 0.7
+grade = 0.6

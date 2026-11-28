@@ -1,0 +1,19 @@
+# Normalise text to LF in the repo; scripts that need a specific EOL get it on every OS.
+* text=auto eol=lf
+*.sh  text eol=lf
+*.py  text eol=lf
+*.bat text eol=crlf
+
+# Binary assets: never touch line endings or diff them
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.hdr  binary
+*.exr  binary
+*.glb  binary
+*.bin  binary
+*.scn  binary
+*.res  binary
+*.ttf  binary
+*.otf  binary
+*.zip  binary

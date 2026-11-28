@@ -1,0 +1,10 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://physics/test/playground.gd" id="1_pg"]
+[ext_resource type="Script" path="res://physics/test/run_tests.gd" id="2_rt"]
+
+[node name="Playground" type="Node3D"]
+script = ExtResource("1_pg")
+
+[node name="Tests" type="Node" parent="."]
+script = ExtResource("2_rt")

@@ -1,0 +1,23 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://core/drone_rig.gd" id="1_rig"]
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_rig"]
+radius = 0.25
+
+[node name="DroneRig" type="CharacterBody3D" groups=["rig"]]
+motion_mode = 1
+collision_layer = 4
+collision_mask = 11
+script = ExtResource("1_rig")
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+shape = SubResource("SphereShape3D_rig")
+
+[node name="Body" type="Node3D" parent="."]
+
+[node name="Cam" type="Camera3D" parent="Body"]
+current = true
+fov = 85.0
+near = 0.05
+far = 3000.0

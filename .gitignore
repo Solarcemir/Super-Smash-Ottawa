@@ -1,0 +1,35 @@
+# Engine / tool binaries (tools/setup.py downloads them)
+tools/godot/
+tools/blender/
+tools/downloads/
+tools/.godot_lock/
+
+# Godot import cache (regenerated on first open, ~400 MB)
+game/.godot/
+*.import.tmp
+
+# Builds: compile locally (see README). Launcher .bat files are kept.
+build/*
+!build/*.bat
+
+# Screenshots, benchmarks, test output
+shots/
+
+# Copyrighted reference images (local only)
+docs/reference/
+
+# Optional baked city scenes (16+ MB, rebuilt from city.json)
+game/cities/*/city_baked.scn
+
+# Python / OS / editor noise
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+*.tmp
+.vscode/
+.idea/
+
+# Secrets (never commit)
+.env
+.env.*
