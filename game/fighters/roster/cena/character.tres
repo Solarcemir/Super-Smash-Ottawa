@@ -1,0 +1,63 @@
+[gd_resource type="Resource" script_class="CharacterDef" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://fighters/core/character_def.gd" id="1_def"]
+[ext_resource type="PackedScene" path="res://fighters/roster/cena/model.glb" id="2_model"]
+[ext_resource type="Texture2D" path="res://fighters/roster/cena/portrait.png" id="3_portrait"]
+[ext_resource type="Script" path="res://fighters/core/ability_def.gd" id="4_ab"]
+[ext_resource type="PackedScene" path="res://fighters/roster/cena/cena_fx.tscn" id="5_fx"]
+
+[sub_resource type="Resource" id="Ab_0"]
+script = ExtResource("4_ab")
+id = &"cena_shuffle"
+display_name = "Five Knuckle Shuffle"
+slot = 0
+cooldown = 0.35
+cast_time = 0.03
+damage = 22.0
+knockback = 5.0
+stun = 0.0
+effect_scene = ExtResource("5_fx")
+description = "5-hit punch combo; the 5th punch hits hard."
+
+[sub_resource type="Resource" id="Ab_1"]
+script = ExtResource("4_ab")
+id = &"cena_cantsee"
+display_name = "You Can't See Me"
+slot = 1
+cooldown = 12.0
+cast_time = 0.1
+damage = 0.0
+knockback = 0.0
+stun = 0.0
+effect_scene = ExtResource("5_fx")
+description = "Invisible to other players for 4 s; the next punch deals +50%."
+
+[sub_resource type="Resource" id="Ab_2"]
+script = ExtResource("4_ab")
+id = &"cena_aa"
+display_name = "Attitude Adjustment"
+slot = 2
+cooldown = 60.0
+cast_time = 0.2
+damage = 150.0
+knockback = 35.0
+stun = 0.6
+effect_scene = ExtResource("5_fx")
+description = "Grabs the nearest enemy, lifts and slams them through the street."
+
+[resource]
+script = ExtResource("1_def")
+id = &"cena"
+display_name = "John Cena"
+portrait = ExtResource("3_portrait")
+model_scene = ExtResource("2_model")
+aura_color = Color(0.45, 0.9, 0.25, 1)
+max_hp = 1200.0
+weight = 1.35
+move_speed = 7.8
+jump_velocity = 35.0
+air_jumps = 1
+abilities = Array[ExtResource("4_ab")]([SubResource("Ab_0"), SubResource("Ab_1"), SubResource("Ab_2")])
+anim_basic = Array[StringName]([&"Punch_Jab", &"Punch_Cross"])
+anim_power = &"Spell_Simple_Shoot"
+anim_ultimate = &"Punch_Cross"

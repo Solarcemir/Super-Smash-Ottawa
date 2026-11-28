@@ -265,6 +265,44 @@ class Kit:
         o = self.prim("cube", self.surface_point(height, 0.0, 0.002), (width, 0.004, 0.005), name="mouth")
         self.add_part(o, "DEF-head", self.mat(f"{self.id}_mouth", color))
 
+    def head_box(self):
+        """(lo, hi) world bounds of the real head mesh after scale_head(). The head bone is short (~8 cm)
+        while the mesh is ~28 cm tall: place hats/hair from these bounds, and faces at surface_point()
+        fractions ~0.75 (mouth), ~1.35 (eyes), ~1.75 (brows)."""
+        body = self.body
+        gi = body.vertex_groups["DEF-head"].index
+        pts = [body.matrix_world @ v.co for v in body.data.vertices if any(g.group == gi and g.weight > 0.5 for g in v.groups)]
+        lo = Vector((min(q.x for q in pts), min(q.y for q in pts), min(q.z for q in pts)))
+        hi = Vector((max(q.x for q in pts), max(q.y for q in pts), max(q.z for q in pts)))
+        return lo, hi
+
+    def face_z(self, frac: float) -> float:
+        """World height of a surface_point() fraction (for hats/hair lines)."""
+        return self.bone_head("DEF-head").lerp(self.bone_tail("DEF-head"), frac).z
+
+    def hair_cap(self, color, brow_frac: float = 1.8, back_frac: float = 0.6, puff: float = 1.08, name: str = "hair_cap",
+                 roughness: float = 0.4, squash=(1.0, 1.0, 1.0)):
+        """Hair/hat shell fitted to the real head: an ellipsoid around head_box(), cut at the brow line on
+        the face side and lower at the back (brow_frac/back_frac are surface_point fractions)."""
+        lo, hi = self.head_box()
+        c = (lo + hi) * 0.5
+        ext = (hi - lo) * 0.5 * puff
+        ext = Vector((ext.x * squash[0], ext.y * squash[1], ext.z * squash[2]))
+        cap = self.prim("sphere", c, (ext.x, ext.y, ext.z), segments=32, name=name)
+        bz, kz = self.face_z(brow_frac), self.face_z(back_frac)
+        bm = bmesh.new()
+        bm.from_mesh(cap.data)
+        kill = []
+        for fc in bm.faces:
+            q = cap.location + fc.calc_center_median()
+            t = max(0.0, min(1.0, ((q - c).dot(self.forward) / max(ext.y, 1e-4) + 1.0) * 0.5))
+            if q.z < kz + (bz - kz) * t:
+                kill.append(fc)
+        bmesh.ops.delete(bm, geom=kill, context="FACES")
+        bm.to_mesh(cap.data)
+        bm.free()
+        return self.add_part(cap, "DEF-head", self.mat(f"{self.id}_{name}", color, roughness=roughness))
+
     def hair_spikes(self, color, count: int = 22, length: float = 0.16, radius: float = 0.05, style: str = "spiky", seed: int = 1):
         """Anime hair from cones on the back/top of the skull. style: spiky | swept | short."""
         import random

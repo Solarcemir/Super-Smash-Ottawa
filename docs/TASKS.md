@@ -32,7 +32,7 @@ holds (`--bench`), assets declared, PR merged into `main`.
 - [x] **T0.3 (A) Net session** — `net/`: host/join (ENet), UPnP + join code, players dict, character
   choice sync, `MultiplayerSpawner` of fighters in the session, movement sync.
   *Accept:* two instances on one PC (and two PCs on LAN) see each other running and jumping.
-- [ ] **T0.4 (B) Dummy fighter + first ability path** (the `vfx/` part is merged; `roster/dummy/` still open) — `fighters/roster/dummy/` with 3 placeholder
+- [x] **T0.4 (B) Dummy fighter + first ability path** (`vfx/` merged; `roster/dummy/` done by A's Claude while B was offline) — `fighters/roster/dummy/` with 3 placeholder
   abilities (punch hitbox, projectile, AoE) using `AbilityEffect` + `Hitbox`; `vfx/` first shared
   effects (hit spark, explosion, shockwave). *Accept:* abilities cast, show VFX on both peers.
 
@@ -50,7 +50,7 @@ holds (`--bench`), assets declared, PR merged into `main`.
   animations (idle, run, jump, fall, dash, hit, KO, attack1-3), AnimationTree on Fighter driven by state;
   `fighters/core/toon.gdshader` (cel shading, rim light) + outline pass usable by every character model.
   Declare sources.
-- [ ] **T1.5 (B) First two real fighters** — `roster/santa/` and `roster/tungtung/` complete (model,
+- [x] **T1.5 (B) First two real fighters** (v1 by A's Claude while B was offline — B: tune/polish freely) — `roster/santa/` and `roster/tungtung/` complete (model,
   portrait, 3 abilities + VFX + sfx per ROSTER.md). *Accept:* Santa vs Tung Tung 1v1 is fun.
 
 ## M2 — Content (parallel; one folder per character, no conflicts)
@@ -63,8 +63,8 @@ holds (`--bench`), assets declared, PR merged into `main`.
   B: `specs/{santa,tungtung,cena,trump,kim,jensen}.py`. See `factory/characters/README.md`.
 - [x] **T2.1 (A) Roster part A** (v1: 15 abilities with VFX, see ARCHITECTURE "Ability toolkit"; web-swing passive still to do) — `roster/grinch`, `roster/rudolph`, `roster/frosty`, `roster/spiderman`
   (incl. web-swing), `roster/carney`.
-- [ ] **T2.2 (B) Roster part B** — `roster/cena`, `roster/trump`, `roster/kim`, `roster/jensen`.
-- [ ] **T2.3 (B) NPCs** — `npc/`: AIController (wander on sidewalks/roofs, detect, fight with abilities,
+- [x] **T2.2 (B) Roster part B** (v1 by A's Claude while B was offline — B: tune/polish freely) — `roster/cena`, `roster/trump`, `roster/kim`, `roster/jensen`.
+- [x] **T2.3 (B) NPCs** (v1 by A's Claude: `npc/npc_brain.gd`, spawner in `modes/session.gd`, `--npcs=<n>`; "flee at low hp" not done) — `npc/`: AIController (wander on sidewalks/roofs, detect, fight with abilities,
   flee at low hp), NPC spawner (host only, ~6 NPCs), Carney patrols Parliament Hill. Drive fighters only
   through `set_virtual_input`. *Accept:* two NPCs meeting in the street fight visibly; players can join in.
 - [x] **T2.4 (A) Christmas Ottawa** — `world/christmas/` + `looks/` + city shaders: snow on ground/roofs
@@ -85,3 +85,12 @@ holds (`--bench`), assets declared, PR merged into `main`.
 A: T0.1 → T0.3 → T1.1 → T1.2 → T1.4 → T2.4 → T2.1 → T3.1 → T3.4
 B: T0.2 → T0.4 → T1.3 → T1.5 → T2.2 → T2.3 → T2.5 → T3.2
 B can start T0.2 immediately with a stub `Net`; T0.4 needs T0.1's class stubs (pull `main` first).
+
+## Open after the 2026-11-28 push (who takes what is decided by the humans)
+- **B (Arkesh):** T3.2 menus polish + settings; review/tune the 6 Part B characters (models in
+  `factory/characters/specs/`, abilities in `roster/<id>/<id>_fx.gd` + `character.tres`); NPC polish
+  (flee at low hp, sidewalk/roof wandering, more personality per character); per-character voice stingers.
+- **A (Luis):** Spider-Elf web-swing passive; T3.1 performance + netcode with 2 players + NPCs; T3.4
+  Windows build + zip + judges README.
+- Known gaps: Santa's laser scorch is a dark decal-orb, not a real decal; Tung Tung's Wake-Up Call
+  does not break street furniture yet; Trump's wall can overlap buildings.

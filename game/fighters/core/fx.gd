@@ -45,6 +45,19 @@ static func glow_material(color: Color, energy := 2.0, billboard := false) -> St
 	return m
 
 
+## Lit, saturated material for solid ability props (walls, toys, gifts) — glow_material() is for light/energy.
+static func solid_material(color: Color, emission := 0.12) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.roughness = 0.45
+	m.metallic_specular = 0.6
+	if emission > 0.0:
+		m.emission_enabled = true
+		m.emission = color
+		m.emission_energy_multiplier = emission
+	return m
+
+
 static func _free_after(n: Node, t: float) -> void:
 	n.get_tree().create_timer(t).timeout.connect(n.queue_free)
 

@@ -244,7 +244,7 @@ func _make_nodes() -> void:
 	lm.name = "Landmarks"
 	add_child(lm)
 	for l in d.landmarks:
-		if lm.get_child_count() >= 150:
+		if lm.get_child_count() >= 2000:  # invisible markers (session respawn roofs, Carney); 150 cut off Parliament
 			break
 		var p: Array = l["p"]
 		var m := Marker3D.new()

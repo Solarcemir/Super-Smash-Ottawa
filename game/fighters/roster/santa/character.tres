@@ -1,0 +1,63 @@
+[gd_resource type="Resource" script_class="CharacterDef" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://fighters/core/character_def.gd" id="1_def"]
+[ext_resource type="PackedScene" path="res://fighters/roster/santa/model.glb" id="2_model"]
+[ext_resource type="Texture2D" path="res://fighters/roster/santa/portrait.png" id="3_portrait"]
+[ext_resource type="Script" path="res://fighters/core/ability_def.gd" id="4_ab"]
+[ext_resource type="PackedScene" path="res://fighters/roster/santa/santa_fx.tscn" id="5_fx"]
+
+[sub_resource type="Resource" id="Ab_0"]
+script = ExtResource("4_ab")
+id = &"santa_hook"
+display_name = "Ho-Ho-Hook"
+slot = 0
+cooldown = 0.45
+cast_time = 0.05
+damage = 30.0
+knockback = 7.0
+stun = 0.0
+effect_scene = ExtResource("5_fx")
+description = "3-hit candy-cane combo; the 3rd hit hooks the target and pulls it in."
+
+[sub_resource type="Resource" id="Ab_1"]
+script = ExtResource("4_ab")
+id = &"santa_present"
+display_name = "Present Grenade"
+slot = 1
+cooldown = 8.0
+cast_time = 0.25
+damage = 110.0
+knockback = 26.0
+stun = 0.0
+effect_scene = ExtResource("5_fx")
+description = "Lobs a wrapped gift that bursts into a confetti and ribbon shockwave."
+
+[sub_resource type="Resource" id="Ab_2"]
+script = ExtResource("4_ab")
+id = &"santa_lasers"
+display_name = "Naughty-List Lasers"
+slot = 2
+cooldown = 60.0
+cast_time = 0.4
+damage = 18.0
+knockback = 4.0
+stun = 0.0
+effect_scene = ExtResource("5_fx")
+description = "3 s of twin eye lasers (steer by turning); targets hit are marked NAUGHTY: +25% damage taken for 6 s."
+
+[resource]
+script = ExtResource("1_def")
+id = &"santa"
+display_name = "Santa"
+portrait = ExtResource("3_portrait")
+model_scene = ExtResource("2_model")
+aura_color = Color(1.0, 0.3, 0.22, 1)
+max_hp = 1100.0
+weight = 1.2
+move_speed = 7.5
+jump_velocity = 36.0
+air_jumps = 1
+abilities = Array[ExtResource("4_ab")]([SubResource("Ab_0"), SubResource("Ab_1"), SubResource("Ab_2")])
+anim_basic = Array[StringName]([&"Punch_Jab", &"Punch_Cross"])
+anim_power = &"Spell_Simple_Shoot"
+anim_ultimate = &"Spell_Simple_Shoot"

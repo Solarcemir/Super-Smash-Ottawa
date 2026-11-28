@@ -37,7 +37,7 @@ var last_hit_by := ""         ## node name of the last fighter that hit us (KO c
 var last_hit_ms := 0
 var _protect_left := 0.0      ## spawn protection
 ## Status effects (seconds left), applied on every peer from HitInfo.extra or by the fighter's own
-## ability effects: slow, stuck, freeze, mark, blind, zap, reflect, giant, invisible.
+## ability effects: slow, stuck, freeze, mark, blind, zap, reflect, giant, invisible, tariff.
 var statuses: Dictionary = {}
 var _borrowed_power: AbilityDef  ## Grinch's "Stole Your Christmas": next Power cast uses this
 var _ice: MeshInstance3D
@@ -76,6 +76,11 @@ func force_move(vel: Vector3, seconds: float) -> void:
 	_force_left = seconds
 	if absf(vel.y) > 0.01:
 		velocity.y = vel.y
+
+
+## Trump's Tariff Storm: cooldowns 25% longer while "tariff" lasts.
+func _cooldown_mult() -> float:
+	return 1.25 if has_status("tariff") else 1.0
 
 
 func _move_mult() -> float:
@@ -276,6 +281,34 @@ func is_online() -> bool:
 	return multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED
 
 
+## Host -> itself + every peer whose session finished loading. A plain .rpc() also reaches peers still
+## loading the scene, which then log "node not found".
+func _broadcast(method: StringName, args: Array) -> void:
+	var targets: Array[int] = []
+	if is_online():
+		var me := multiplayer.get_unique_id()
+		for pid in Net.players:
+			if pid != me and Net.is_loaded(pid):
+				targets.append(pid)
+	callv(method, args)
+	for pid in targets:
+		callv(&"rpc_id", [pid, method] + args)
+
+
+## Host -> a late joiner: health of a fighter that already exists (hits before they loaded).
+func sync_health_to(pid: int) -> void:
+	_sync_health.rpc_id(pid, hp, percent, ko)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _sync_health(p_hp: float, p_percent: float, p_ko: bool) -> void:
+	if multiplayer.get_remote_sender_id() != 1:
+		return
+	hp = p_hp
+	percent = p_percent
+	ko = p_ko
+
+
 ## Owner -> everyone else, ~30 Hz. Remote copies ease toward it in _follow_network().
 @rpc("authority", "call_remote", "unreliable_ordered")
 func _net_state(p: Vector3, y: float, v: Vector3, invuln: bool) -> void:
@@ -385,7 +418,7 @@ var _aim_cache := Vector3.ZERO
 
 
 func _try_cast(slot: int, aim: Vector3) -> void:
-	_cooldowns[slot] = ability_for(slot).cooldown  # predicted locally; the host re-checks
+	_cooldowns[slot] = ability_for(slot).cooldown * _cooldown_mult()  # predicted locally; the host re-checks
 	_cast_lock = ability_for(slot).cast_time
 	_aim_cache = aim
 	_request_cast.rpc_id(1, slot, aim)
@@ -400,7 +433,7 @@ func _request_cast(slot: int, aim: Vector3) -> void:
 		return  # only the fighter's owner may cast it
 	if ko or slot < 0 or slot >= def.abilities.size():
 		return
-	_do_cast.rpc(slot, aim)
+	_broadcast(&"_do_cast", [slot, aim])
 
 
 @rpc("any_peer", "call_local", "reliable")
@@ -415,7 +448,7 @@ func _do_cast(slot: int, aim: Vector3) -> void:
 		_borrowed_power = null  # a stolen power is used once
 	_aim_cache = aim
 	if not is_local():
-		_cooldowns[slot] = ab.cooldown
+		_cooldowns[slot] = ab.cooldown * _cooldown_mult()
 	ability_cast.emit(slot)
 	if ab.cast_time > 0.0:
 		await get_tree().create_timer(ab.cast_time).timeout
@@ -435,7 +468,7 @@ func _do_cast(slot: int, aim: Vector3) -> void:
 func apply_hit(info: HitInfo) -> void:
 	if not multiplayer.is_server() or ko or invulnerable:
 		return
-	_receive_hit.rpc(info.to_dict())
+	_broadcast(&"_receive_hit", [info.to_dict()])
 
 
 @rpc("any_peer", "call_local", "reliable")
@@ -494,7 +527,7 @@ func ko_credit_name() -> String:
 ## Host: KO without a hit (fell out of the world / blast zone). Credit goes to the last attacker.
 func force_ko() -> void:
 	if multiplayer.is_server() and not ko:
-		_force_ko.rpc()
+		_broadcast(&"_force_ko", [])
 
 
 @rpc("any_peer", "call_local", "reliable")
@@ -511,7 +544,7 @@ func _force_ko() -> void:
 
 ## Host: bring a KO'd fighter back (modes decide where/when).
 func respawn_at(xform: Transform3D) -> void:
-	_respawn.rpc(xform)
+	_broadcast(&"_respawn", [xform])
 
 
 @rpc("any_peer", "call_local", "reliable")

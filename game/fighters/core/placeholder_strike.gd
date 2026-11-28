@@ -8,7 +8,7 @@ func start(p_caster: Fighter, p_ability: AbilityDef, p_aim_point: Vector3) -> vo
 	lifetime = 0.6
 	super.start(p_caster, p_ability, p_aim_point)
 	var radius := clampf(p_ability.knockback / 10.0, 1.0, 6.0)
-	var ahead := 1.2 if radius < 2.0 else 0.0  # big ones are centred on the caster (area burst)
+	var ahead := 1.2 if radius <= 2.5 else 0.0  # big ones are centred on the caster (area burst)
 	var sphere := SphereShape3D.new()
 	sphere.radius = radius
 	make_hitbox(sphere, Transform3D(Basis(), Vector3(0.0, 1.0, -ahead)), 0.15)

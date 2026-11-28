@@ -76,6 +76,8 @@ func _ready() -> void:
 	Net.report_loaded()
 	if args.has("dummy") and (not Net.is_online() or multiplayer.is_server()):
 		_spawn_dummy(str(args["dummy"]))
+	if not Net.is_online() or multiplayer.is_server():
+		_spawn_npcs(args)
 
 
 ## --dummy=<id>: host-owned target fighter standing 4 m in front of the spawn (test abilities/animations).
@@ -94,6 +96,20 @@ func _spawn_dummy(char_id: String) -> void:
 	scores[String(f.name)] = {"display": f.def.display_name + " (dummy)", "peer": 1, "npc": true, "kos": 0, "deaths": 0}
 
 
+## Host -> peers whose session finished loading (+ itself when `local`). A plain .rpc() also reaches
+## peers still in the lobby / loading, which log "node not found".
+func _to_loaded(method: StringName, args: Array, local := true) -> void:
+	var targets: Array[int] = []  # decided before the local call (end-match clears the loaded flags)
+	if Net.is_online():
+		for pid in Net.players:
+			if pid != 1 and Net.is_loaded(pid):
+				targets.append(pid)
+	if local:
+		callv(method, args)
+	for pid in targets:
+		callv(&"rpc_id", [pid, method] + args)
+
+
 func _user_args() -> Dictionary:
 	var out := {}
 	for a in OS.get_cmdline_user_args():
@@ -110,11 +126,15 @@ func _on_peer_loaded(pid: int) -> void:
 		return
 	if Net.is_online() and pid != 1:
 		for existing in fighters:
-			if int(existing) < 0:
-				continue  # local test dummies are not replicated
+			if int(existing) == -1:
+				continue  # the local test dummy is not replicated
 			var f: Fighter = fighters[existing]
-			_rpc_spawn.rpc_id(pid, existing, String(f.def.id), f.global_transform)
-	_rpc_spawn.rpc(pid, Net.character_of(pid), _spawns[fighters.size() % _spawns.size()])
+			if int(existing) <= CARNEY_KEY:
+				_rpc_spawn_npc.rpc_id(pid, existing, String(f.def.id), f.global_transform)
+			else:
+				_rpc_spawn.rpc_id(pid, existing, String(f.def.id), f.global_transform)
+			f.sync_health_to(pid)
+	_to_loaded(&"_rpc_spawn", [pid, Net.character_of(pid), _spawns[fighters.size() % _spawns.size()]])
 	if Net.is_online() and pid != 1:
 		_sync_scores.rpc_id(pid, scores)
 
@@ -222,16 +242,102 @@ func _on_knocked_out(_by_peer: int, f: Fighter) -> void:
 		scores[victim]["deaths"] = int(scores[victim]["deaths"]) + 1
 	if credit != "" and credit != victim and scores.has(credit):
 		scores[credit]["kos"] = int(scores[credit]["kos"]) + 1
-	_sync_scores.rpc(scores)
+	_to_loaded(&"_sync_scores", [scores], false)
 	scores_changed.emit()
-	_rpc_kill_feed.rpc(_display(credit) if credit != "" else "", _display(victim), _color_of(credit), _color_of(victim))
+	_to_loaded(&"_rpc_kill_feed", [_display(credit) if credit != "" else "", _display(victim), _color_of(credit), _color_of(victim)])
 	await get_tree().create_timer(RESPAWN_DELAY).timeout
 	if is_instance_valid(f):
 		_respawn_now(f)
 
 
 func _respawn_now(f: Fighter) -> void:
+	var brain := f.get_node_or_null("Brain") as NpcBrain
+	if brain and brain.home != Vector3.INF:
+		f.respawn_at(Transform3D(Basis(), brain.home))  # Carney goes back to Parliament
+		return
 	f.respawn_at(_respawns[randi() % _respawns.size()])
+
+
+# ---------------------------------------------------------------- NPC brawlers (host spawns; brains run on the host)
+
+const NPC_POOL: Array[String] = ["santa", "grinch", "tungtung", "rudolph", "frosty", "spiderman", "cena", "trump", "kim", "jensen"]
+const CARNEY_KEY := -10   ## fighters keys: -1 = local test dummy, <= -10 = replicated NPCs
+
+
+## --npcs=<n> (default 4) random brawlers, never a character a human picked; plus Carney guarding the
+## Parliament lawn (--no-carney to skip).
+func _spawn_npcs(args: Dictionary) -> void:
+	var taken: Array[String] = [Net.local_character]
+	for pid in Net.players:
+		taken.append(Net.character_of(pid))
+	if not args.has("no-carney"):
+		var home := _parliament_lawn()
+		if home != Vector3.INF:
+			_spawn_npc(CARNEY_KEY, "carney", Transform3D(Basis(), home))
+	var pool: Array[String] = []
+	for id in NPC_POOL:
+		if not taken.has(id):
+			pool.append(id)
+	pool.shuffle()
+	for i in mini(int(args.get("npcs", "4")), pool.size()):
+		_spawn_npc(CARNEY_KEY - 1 - i, pool[i], _respawns[randi() % _respawns.size()])
+
+
+func _spawn_npc(key: int, char_id: String, xf: Transform3D) -> void:
+	_rpc_spawn_npc(key, char_id, xf)
+	for pid in Net.players:
+		if pid != 1 and Net.is_loaded(pid):
+			_rpc_spawn_npc.rpc_id(pid, key, char_id, xf)
+	var f: Fighter = fighters.get(key)
+	if f == null:
+		return
+	var brain := NpcBrain.new()
+	brain.name = "Brain"
+	brain.fighter = f
+	brain.bounds = bounds
+	if char_id == "carney":
+		brain.home = xf.origin
+		brain.leash = 50.0
+		brain.player_range = 25.0
+		brain.hates = ["trump"]
+	f.add_child(brain)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_spawn_npc(key: int, char_id: String, xf: Transform3D) -> void:
+	if fighters.has(key):
+		return
+	var f: Fighter = FIGHTER_SCENE.instantiate()
+	f.name = "NPC_%d" % -key
+	f.setup(CharacterDef.load_by_id(StringName(char_id)), 1, true)
+	world_root.add_child(f)
+	f.global_transform = xf
+	f.net_pos = xf.origin
+	f.reset_physics_interpolation()
+	fighters[key] = f
+	f.respawn_delay = RESPAWN_DELAY
+	f.knocked_out.connect(_on_knocked_out.bind(f))
+	f.damaged.connect(_on_damaged.bind(f))
+	f.ability_cast.connect(_on_cast.bind(f))
+	if not scores.has(String(f.name)):
+		scores[String(f.name)] = {"display": f.def.display_name, "peer": 1, "npc": true, "kos": 0, "deaths": 0}
+		scores_changed.emit()
+
+
+## The lawn in front of the Centre Block (+Z is south), on the ground.
+func _parliament_lawn() -> Vector3:
+	var holder := level.find_child("Landmarks", true, false)
+	if holder == null:
+		return Vector3.INF
+	var m := holder.get_node_or_null(NodePath("Centre Block".validate_node_name())) as Node3D
+	if m == null:
+		return Vector3.INF
+	var p := m.global_position + Vector3(0.0, 0.0, 80.0)
+	var hit := world_root.get_world_3d().direct_space_state.intersect_ray(
+		PhysicsRayQueryParameters3D.create(p + Vector3.UP * 250.0, p + Vector3.DOWN * 100.0, 1))
+	if hit:
+		return (hit.position as Vector3) + Vector3.UP * 0.3
+	return Vector3.INF
 
 
 func _display(fighter_name: String) -> String:
@@ -297,7 +403,7 @@ func _tick_clock(dt: float) -> void:
 	_clock_acc += dt
 	if _clock_acc >= 1.0:
 		_clock_acc = 0.0
-		_rpc_clock.rpc(maxf(_time_left, 0.0))
+		_to_loaded(&"_rpc_clock", [maxf(_time_left, 0.0)])
 	if _time_left <= 0.0:
 		_ended = true
 		var results: Array = []
@@ -310,7 +416,7 @@ func _tick_clock(dt: float) -> void:
 			var f: Fighter = fighters.get(pid)
 			results.append({"peer_id": pid, "name": str(pinfo.get("name", Net.local_name)),
 				"character_id": String(f.def.id) if f else "", "kos": int(e.get("kos", 0)), "falls": int(e.get("deaths", 0))})
-		_rpc_end_match.rpc(results)
+		_to_loaded(&"_rpc_end_match", [results])
 
 
 @rpc("authority", "call_local", "unreliable_ordered")

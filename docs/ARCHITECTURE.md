@@ -197,6 +197,11 @@ sandbox scene; in sessions use the actions above.
   `fighter.sfx(&"id")` (follows the fighter) or `Fx.sound(world, &"id", pos)` (fixed point). The
   fighter already plays jump/air_jump/land/dash/hit_light|medium|heavy/ko_star/respawn; abilities play
   their own (see the Part A `<id>_fx.gd` scripts).
+- NPCs: the host spawns `--npcs=<n>` (default 4) random fighters not picked by humans plus Carney on the
+  Parliament lawn (`fighters` keys <= -10, nodes `NPC_<n>`, `is_npc`, authority 1). `npc/npc_brain.gd`
+  (host only) drives each through `set_virtual_input`: NPC-vs-NPC aggro 30 m, players within 14 m or
+  whoever hit it; Carney guards home with a 50 m leash and hates trump. Late joiners get NPCs replicated.
+  Statuses added: `tariff` (cooldowns x1.25).
 - Characters without a `roster/<id>/character.tres` get 3 placeholder abilities
   (`fighters/core/placeholder_strike.tscn`) so every id is playable from day one.
 

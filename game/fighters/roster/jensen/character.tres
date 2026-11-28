@@ -1,0 +1,63 @@
+[gd_resource type="Resource" script_class="CharacterDef" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://fighters/core/character_def.gd" id="1_def"]
+[ext_resource type="PackedScene" path="res://fighters/roster/jensen/model.glb" id="2_model"]
+[ext_resource type="Texture2D" path="res://fighters/roster/jensen/portrait.png" id="3_portrait"]
+[ext_resource type="Script" path="res://fighters/core/ability_def.gd" id="4_ab"]
+[ext_resource type="PackedScene" path="res://fighters/roster/jensen/jensen_fx.tscn" id="5_fx"]
+
+[sub_resource type="Resource" id="Ab_0"]
+script = ExtResource("4_ab")
+id = &"jensen_whip"
+display_name = "Leather Jacket Whip"
+slot = 0
+cooldown = 0.5
+cast_time = 0.06
+damage = 26.0
+knockback = 8.0
+stun = 0.0
+effect_scene = ExtResource("5_fx")
+description = "Long jacket-sleeve whip with green sparks."
+
+[sub_resource type="Resource" id="Ab_1"]
+script = ExtResource("4_ab")
+id = &"jensen_cards"
+display_name = "The More You Buy"
+slot = 1
+cooldown = 8.0
+cast_time = 0.15
+damage = 55.0
+knockback = 14.0
+stun = 0.0
+effect_scene = ExtResource("5_fx")
+description = "Throws a graphics card that splits into two more on every hit."
+
+[sub_resource type="Resource" id="Ab_2"]
+script = ExtResource("4_ab")
+id = &"jensen_rtx"
+display_name = "RTX ON"
+slot = 2
+cooldown = 60.0
+cast_time = 0.4
+damage = 35.0
+knockback = 9.0
+stun = 0.0
+effect_scene = ExtResource("5_fx")
+description = "Chrome bubble + 3 frame-generated clones that laser nearby enemies for 6 s."
+
+[resource]
+script = ExtResource("1_def")
+id = &"jensen"
+display_name = "Jensen Huang"
+portrait = ExtResource("3_portrait")
+model_scene = ExtResource("2_model")
+aura_color = Color(0.46, 0.85, 0.1, 1)
+max_hp = 1000.0
+weight = 1.0
+move_speed = 8.2
+jump_velocity = 37.0
+air_jumps = 1
+abilities = Array[ExtResource("4_ab")]([SubResource("Ab_0"), SubResource("Ab_1"), SubResource("Ab_2")])
+anim_basic = Array[StringName]([&"Punch_Jab", &"Punch_Cross"])
+anim_power = &"Spell_Simple_Shoot"
+anim_ultimate = &"Spell_Simple_Shoot"
