@@ -23,7 +23,8 @@ python tools/setup.py          # first time only: portable Godot 4.7.2 into tool
 After a `git pull`, the next run re-imports changed assets automatically (first launch can take a minute).
 
 **Play**
-- Windows: double-click **`Play.bat`** (full game: warning screen → menu → lobby → character select → fight → results)
+- Windows: double-click **`Play.bat`** (full game: warning screen → menu → lobby → character select → fight → results;
+  on the `arkesh/play-together` branch it uses the light OpenGL mode for Intel Arc — on an RTX use **`Play_Ultra.bat`**)
   or **`Play_Quick.bat`** (straight into a fight as Santa, with NPCs).
 - Any OS: `bash tools/godot.sh run` (full game) or `bash tools/godot.sh run -- --session --character=santa`.
 - Editor: `tools/godot/Godot_v4.7.2-stable_win64.exe --path game -e`.
@@ -52,11 +53,18 @@ tools/godot/Godot_v4.7.2-stable_win64_console.exe --path game -- --join=127.0.0.
 | Shift | dash (invulnerable for a moment) |
 | Left mouse | basic attack / combo |
 | Q or right mouse | power ability (cooldown) |
-| R | ultimate (long cooldown) |
+| R | ultimate (20 s cooldown) |
+| F / C | skill 4 (leap slam) / skill 5 (themed barrage) |
+| G | **NUKE** — earned every 2 KOs: a bomb falls where you aim and KOs everyone around (not you) |
+| E | get in / out of a vehicle (tanks, helicopters, planes parked by Parliament) |
 | V | first / third person |
 | Tab (hold) | scoreboard |
 | L | cycle the look (golden snow, snowy day, Christmas eve, night...) |
-| Esc | free the mouse / menu |
+| Esc | menu: Resume / Restart match / Main menu / Quit |
+
+**Vehicles** (by Parliament): tank (drive, LMB cannon, Q machine gun), helicopter (Space up, Shift down,
+LMB rockets, Q minigun), plane (always flying, W/S speed, Space climb, Shift dive, LMB homing missiles,
+Q bomb). Half damage inside; a KO sends the vehicle back to its pad. NPCs ride them too.
 
 Damage raises your percent; the higher it is, the further hits launch you (Smash-style). You are KO'd at
 0 HP or when launched out of the map; you respawn after 3 s on the start ring or a famous rooftop.

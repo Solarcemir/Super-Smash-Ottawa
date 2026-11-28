@@ -21,6 +21,7 @@ func _ready() -> void:
 	await _test_ko()
 	await _test_web_swing()
 	await _test_nuke()
+	await _test_vehicles()
 	var ok := results.all(func(r: Dictionary) -> bool: return r.pass)
 	var out := ProjectSettings.globalize_path("res://").path_join("../shots/fighter_core_tests.json").simplify_path()
 	DirAccess.make_dir_recursive_absolute(out.get_base_dir())
@@ -208,6 +209,29 @@ func _test_nuke() -> void:
 	for v in victims:
 		v.queue_free()
 	c.queue_free()
+
+
+## Vehicles: a helicopter climbs with Space; a tank's cannon (LMB) hits a target ahead.
+func _test_vehicles() -> void:
+	var h := _fighter(Vector3(-150.0, 0.0, 0.0))
+	await _frames(5)
+	h.set_vehicle("heli", -1)
+	h.set_virtual_input({"jump": true})
+	await _frames(90)
+	var alt := h.global_position.y
+	h.queue_free()
+	var t := _fighter(Vector3(-150.0, 0.0, 60.0))
+	var v := _fighter(Vector3(-150.0, 0.0, 46.0))
+	await _frames(5)
+	t.set_vehicle("tank", -1)
+	t.set_virtual_input({"basic": true, "aim_point": v.global_position + Vector3.UP})
+	await _frames(4)
+	t.set_virtual_input({})
+	await _frames(60)
+	_check("vehicles_heli_climbs_tank_cannon_hits", alt > 6.0 and v.hp < v.def.max_hp,
+		{"heli_alt": snappedf(alt, 0.1), "victim_hp": v.hp})
+	t.queue_free()
+	v.queue_free()
 
 
 func _test_cast_hit_cooldown() -> void:

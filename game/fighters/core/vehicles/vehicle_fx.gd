@@ -1,0 +1,93 @@
+extends AbilityEffect
+## Vehicle weapons (VehicleKit.WEAPONS): cannon, machine gun, rockets, minigun, homing missiles, bomb.
+
+const FIRE := Color(1.0, 0.5, 0.12)
+const TRACER := Color(1.0, 0.9, 0.5)
+
+
+func start(p_caster: Fighter, p_ability: AbilityDef, p_aim: Vector3) -> void:
+	lifetime = 5.0
+	super.start(p_caster, p_ability, p_aim)
+	var w := get_parent()
+	var c := caster
+	var muzzle := c.global_position + Vector3.UP * 1.8 - c.global_basis.z * 3.0
+	var dir := (aim_point - muzzle).normalized()
+	match String(ability.id):
+		"tank_cannon":
+			_shell(w, muzzle, dir * 75.0, 4.0, 4.5, 0.5)
+			Fx.burst(w, muzzle, FIRE, 30, 10.0, 0.5, 0.25, 0.0, 30.0, dir)
+			Fx.sound(w, &"explosion_small", muzzle, 2.0)
+		"tank_mg", "heli_minigun":
+			var spread := Vector3(randf_range(-0.03, 0.03), randf_range(-0.02, 0.02), randf_range(-0.03, 0.03))
+			var p := Projectile.spawn(w, muzzle, (dir + spread).normalized() * 140.0, c, ability, 0.25)
+			p.lifetime = 1.0
+			p.add_child(_tracer())
+			Fx.sound(w, &"hit_light", muzzle, -10.0)
+		"heli_rockets":
+			for s in [-1.0, 1.0]:
+				_shell(w, muzzle + c.global_basis.x * s * 1.1, dir * 60.0, 0.0, 3.5, 0.4)
+			Fx.sound(w, &"firework_launch", muzzle, -2.0)
+		"plane_missiles":
+			var m := _shell(w, muzzle, dir * 55.0, 0.0, 3.5, 0.45)
+			m.homing_target = _target_ahead(c, 120.0)
+			m.homing_turn = 2.8
+			Fx.sound(w, &"firework_launch", muzzle, -2.0)
+		"plane_bomb":
+			var drop := c.global_position + Vector3.DOWN * 1.0
+			_shell(w, drop, c.velocity * 0.9 + Vector3.DOWN * 4.0, 30.0, 8.0, 0.8)
+			Fx.sound(w, &"whoosh", drop)
+
+
+## Explosive projectile with a smoke trail; returns it (missiles add homing).
+func _shell(w: Node, from: Vector3, vel: Vector3, gravity: float, blast: float, size: float) -> Projectile:
+	var c := caster
+	var ab := ability
+	var p := Projectile.spawn(w, from, vel, c, ab, size)
+	p.gravity = gravity
+	p.lifetime = 4.0
+	var body := MeshInstance3D.new()
+	var cy := CylinderMesh.new()
+	cy.top_radius = size * 0.35
+	cy.bottom_radius = size * 0.35
+	cy.height = size * 2.4
+	body.mesh = cy
+	body.rotation.x = -PI * 0.5
+	body.material_override = Fx.solid_material(Color(0.25, 0.27, 0.22), 0.0)
+	p.add_child(body)
+	Fx.trail(p, Color(0.75, 0.75, 0.75), 30, 0.5, 0.6, 20.0)
+	Fx.trail(p, FIRE, 20, 0.25, 0.2, 10.0)
+	p.on_impact = func(pos: Vector3, _hit: Fighter) -> void:
+		Fx.explosion(w, pos, FIRE, blast * 0.7, Color(1, 0.9, 0.6))
+		Fx.burst(w, pos, Color(0.35, 0.32, 0.3), int(blast * 8), blast * 2.0, 0.6, 0.9, -8.0)
+		Fx.shake(w, pos, minf(blast * 0.1, 0.8), blast * 8.0)
+		Fx.sound(w, &"explosion" if blast > 5.0 else &"explosion_small", pos)
+		Hitbox.area(w, pos, blast, c, ab)
+	return p
+
+
+func _tracer() -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var cy := CylinderMesh.new()
+	cy.top_radius = 0.05
+	cy.bottom_radius = 0.05
+	cy.height = 1.6
+	mi.mesh = cy
+	mi.rotation.x = -PI * 0.5
+	mi.material_override = Fx.glow_material(TRACER, 4.0)
+	return mi
+
+
+func _target_ahead(c: Fighter, max_d: float) -> Fighter:
+	var best: Fighter = null
+	var best_s := INF
+	var fwd := -c.global_basis.z
+	for n in get_tree().get_nodes_in_group("fighter"):
+		var f := n as Fighter
+		if f == null or f == c or f.ko:
+			continue
+		var to := f.global_position - c.global_position
+		var d := to.length()
+		if d < max_d and to.normalized().dot(fwd) > 0.5 and d < best_s:
+			best_s = d
+			best = f
+	return best

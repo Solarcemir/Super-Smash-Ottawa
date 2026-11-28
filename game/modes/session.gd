@@ -89,6 +89,7 @@ func _ready() -> void:
 	Net.report_loaded()
 	if args.has("dummy") and (not Net.is_online() or multiplayer.is_server()):
 		_spawn_dummy(str(args["dummy"]))
+	_spawn_vehicle_pads()  # every peer builds the same pads (deterministic); the host decides who rides
 	if not Net.is_online() or multiplayer.is_server():
 		_spawn_npcs(args)
 
@@ -147,6 +148,8 @@ func _on_peer_loaded(pid: int) -> void:
 			else:
 				_rpc_spawn.rpc_id(pid, existing, String(f.def.id), f.global_transform)
 			f.sync_health_to(pid)
+			if f.vehicle != "":
+				_rpc_vehicle.rpc_id(pid, String(f.name), f.vehicle_pad, true, f.global_transform)
 	_to_loaded(&"_rpc_spawn", [pid, Net.character_of(pid), _spawns[fighters.size() % _spawns.size()]])
 	if Net.is_online() and pid != 1:
 		_sync_scores.rpc_id(pid, scores)
@@ -195,6 +198,7 @@ func _on_player_left(pid: int) -> void:
 
 var _demo_t := 0.0
 var _nuke_demo_t := 0.0
+var _veh_demo_t := 0.0
 var _report_t := 0.0
 
 
@@ -248,6 +252,21 @@ func _debug_tools(dt: float) -> void:
 		controller.enabled = false
 		local_fighter.set_virtual_input({"move": Vector2(0.0, -1.0), "look_yaw": _demo_t * 0.8,
 			"jump": fmod(_demo_t, 2.0) < 0.1})
+	var dv := _user_args().get("demo-vehicle", "") as String
+	if local_fighter and dv != "":  # demo: ride a vehicle 3 s after spawn and shoot ahead
+		_veh_demo_t += dt
+		if _veh_demo_t > 3.0 and local_fighter.vehicle == "":
+			for i in pads.size():
+				if str(pads[i]["kind"]) == dv and str(pads[i]["rider"]) == "":
+					local_fighter.global_position = (pads[i]["node"] as Node3D).global_position + Vector3(0, 1, 3)
+					local_fighter.reset_physics_interpolation()
+					request_vehicle_toggle(local_fighter)
+					break
+		elif local_fighter.vehicle != "":
+			controller.enabled = false
+			local_fighter.set_virtual_input({"jump": _veh_demo_t < 6.0, "move": Vector2(0, -1), "look_yaw": local_fighter.rotation.y,
+				"basic": true, "power": true, "aim_point": local_fighter.global_position - local_fighter.global_basis.z * 50.0 + Vector3.DOWN * 8.0})
+			camera.yaw = local_fighter.rotation.y
 	if local_fighter and "--demo-nuke" in OS.get_cmdline_user_args():  # demo/test: nuke 60 m ahead 3 s after spawn
 		_nuke_demo_t += dt
 		if _nuke_demo_t > 3.0 and _nuke_demo_t < 3.1:
@@ -274,6 +293,8 @@ func _debug_tools(dt: float) -> void:
 func _on_knocked_out(_by_peer: int, f: Fighter) -> void:
 	if Net.is_online() and not multiplayer.is_server():
 		return
+	if f.vehicle != "" and f.vehicle_pad >= 0:  # wrecked: the vehicle goes back to its pad
+		_to_loaded(&"_rpc_vehicle", [String(f.name), f.vehicle_pad, false, pads[f.vehicle_pad]["home"]])
 	var victim := String(f.name)
 	var credit := f.ko_credit_name()
 	if scores.has(victim):
@@ -379,6 +400,116 @@ func _rpc_spawn_npc(key: int, char_id: String, xf: Transform3D) -> void:
 	if not scores.has(String(f.name)):
 		scores[String(f.name)] = {"display": f.def.display_name, "peer": 1, "npc": true, "kos": 0, "deaths": 0}
 		scores_changed.emit()
+
+
+# ---------------------------------------------------------------- vehicles by Parliament (fighters/core/vehicles)
+
+const PAD_LAYOUT := [["tank", Vector3(-14, 0, 22)], ["tank", Vector3(14, 0, 22)], ["heli", Vector3(-26, 0, 40)],
+	["heli", Vector3(26, 0, 40)], ["plane", Vector3(-24, 0, 70)], ["plane", Vector3(24, 0, 70)]]
+var pads: Array[Dictionary] = []   ## {node, kind, home: Transform3D, rider: fighter name or ""}
+
+
+func _spawn_vehicle_pads() -> void:
+	var lawn := _parliament_lawn()
+	if lawn == Vector3.INF:
+		lawn = _spawns[0].origin + Vector3(0, 0, -40)
+	var space := world_root.get_world_3d().direct_space_state
+	for i in PAD_LAYOUT.size():
+		var kind: String = PAD_LAYOUT[i][0]
+		var p: Vector3 = lawn + (PAD_LAYOUT[i][1] as Vector3)
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 120.0, p + Vector3.DOWN * 120.0, 1))
+		if hit:
+			p = (hit.position as Vector3) + Vector3.UP * 0.05
+		var node := Node3D.new()
+		node.name = "VehiclePad_%d" % i
+		node.add_child(VehicleKit.build(kind))
+		var lbl := Label3D.new()
+		lbl.text = "E: %s" % (VehicleKit.SPEC[kind] as Dictionary)["label"]
+		lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		lbl.font_size = 64
+		lbl.outline_size = 12
+		lbl.pixel_size = 0.01
+		lbl.position = Vector3.UP * 4.2
+		node.add_child(lbl)
+		world_root.add_child(node)
+		var home := Transform3D(Basis(Vector3.UP, PI if i % 2 == 0 else 0.0), p)
+		node.global_transform = home
+		pads.append({"node": node, "kind": kind, "home": home, "rider": ""})
+
+
+## Nearest free pad within `radius` of `pos` (-1 if none).
+func free_pad_near(pos: Vector3, radius: float) -> int:
+	var best := -1
+	var best_d := radius
+	for i in pads.size():
+		var d := (pads[i]["node"] as Node3D).global_position.distance_to(pos)
+		if str(pads[i]["rider"]) == "" and d < best_d:
+			best_d = d
+			best = i
+	return best
+
+
+## Fighter pressed E (called on its owner's machine): ask the host to get in / out.
+func request_vehicle_toggle(f: Fighter) -> void:
+	if f.ko:
+		return
+	var pad := -1 if f.vehicle != "" else free_pad_near(f.global_position, 9.0)
+	if f.vehicle == "" and pad < 0:
+		return
+	if not Net.is_online() or multiplayer.is_server():
+		_host_vehicle(f, pad)
+	else:
+		_req_vehicle.rpc_id(1, pad)
+
+
+@rpc("any_peer", "reliable")
+func _req_vehicle(pad: int) -> void:
+	if not multiplayer.is_server():
+		return
+	var f: Fighter = fighters.get(multiplayer.get_remote_sender_id())
+	if f:
+		_host_vehicle(f, pad)
+
+
+## Host: validate, then everyone applies it.
+func _host_vehicle(f: Fighter, pad: int) -> void:
+	if f.ko:
+		return
+	if f.vehicle != "":
+		_to_loaded(&"_rpc_vehicle", [String(f.name), f.vehicle_pad, false, f.global_transform])
+	elif pad >= 0 and pad < pads.size() and str(pads[pad]["rider"]) == "" 			and (pads[pad]["node"] as Node3D).global_position.distance_to(f.global_position) < 10.0:
+		_to_loaded(&"_rpc_vehicle", [String(f.name), pad, true, f.global_transform])
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_vehicle(fighter_name: String, pad: int, entering: bool, xf: Transform3D) -> void:
+	if pad < 0 or pad >= pads.size():
+		return
+	var f := world_root.get_node_or_null(NodePath(fighter_name)) as Fighter
+	var node := pads[pad]["node"] as Node3D
+	if entering:
+		pads[pad]["rider"] = fighter_name
+		node.visible = false
+		if f:
+			if f.is_local():
+				f.global_position = node.global_position + Vector3.UP * 1.0
+				f.reset_physics_interpolation()
+			f.set_vehicle(str(pads[pad]["kind"]), pad)
+		if f == local_fighter and camera:
+			camera.distance = 12.0 if str(pads[pad]["kind"]) == "tank" else 15.0
+	else:
+		pads[pad]["rider"] = ""
+		var p := xf.origin
+		var hit := world_root.get_world_3d().direct_space_state.intersect_ray(
+			PhysicsRayQueryParameters3D.create(p + Vector3.UP * 2.0, p + Vector3.DOWN * 400.0, 1))
+		if hit:
+			p = (hit.position as Vector3) + Vector3.UP * 0.05
+		node.global_transform = Transform3D(Basis(Vector3.UP, xf.basis.get_euler().y + PI), p)
+		node.visible = true
+		if f and f.vehicle != "":
+			f.set_vehicle("", -1)
+		if f == local_fighter and camera:
+			camera.distance = 4.8
 
 
 ## The lawn in front of the Centre Block (+Z is south), on the ground.

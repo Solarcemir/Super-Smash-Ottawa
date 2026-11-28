@@ -56,6 +56,8 @@ func add_status(s: String, seconds: float) -> void:
 func ability_for(slot: int) -> AbilityDef:
 	if slot == NUKE_SLOT:
 		return Nuke.ability()
+	if vehicle != "":
+		return VehicleKit.weapon(vehicle, slot) if slot <= 1 else null  # LMB / Q fire the vehicle's guns
 	if slot == AbilityDef.Slot.POWER and _borrowed_power:
 		return _borrowed_power
 	return def.abilities[slot] if def.abilities.size() > slot else null
@@ -120,7 +122,9 @@ func _tick_statuses(dt: float) -> void:
 		_ice = null
 	var target_scale := 2.6 if has_status("giant") else 1.0
 	visual.scale = visual.scale.lerp(Vector3.ONE * target_scale, clampf(dt * 6.0, 0.0, 1.0))
-	if not is_local():
+	if vehicle != "":
+		visual.visible = false
+	elif not is_local():
 		visual.visible = not has_status("invisible")
 	if has_status("zap") and randf() < dt * 8.0:
 		Fx.burst(get_parent(), global_position + Vector3(randf_range(-0.4, 0.4), randf_range(0.4, 1.8), randf_range(-0.4, 0.4)),
@@ -271,7 +275,16 @@ func _physics_process(dt: float) -> void:
 	if hitstop_left > 0.0:
 		hitstop_left -= dt
 		return
-	_move(dt)
+	var interact := bool(_input.get("interact", false))
+	if interact and not _interact_prev:
+		var session := get_node_or_null("/root/Session")
+		if session and session.has_method("request_vehicle_toggle"):
+			session.call("request_vehicle_toggle", self)
+	_interact_prev = interact
+	if vehicle != "":
+		_move_vehicle(dt)
+	else:
+		_move(dt)
 	for slot in SLOTS:
 		if bool(_input.get(SLOT_KEYS[slot], false)) and can_cast(slot):
 			var aim: Variant = _input.get("aim_point", null)
@@ -381,6 +394,66 @@ func _net_state(p: Vector3, y: float, v: Vector3, invuln: bool) -> void:
 ## Owner/AI helpers.
 func add_hitstop(t: float) -> void:
 	hitstop_left = maxf(hitstop_left, t)
+
+
+# ---------------------------------------------------------------- vehicles (VehicleKit; session owns the pads)
+
+var vehicle := ""        ## "", "tank", "heli", "plane"
+var vehicle_pad := -1
+var _vehicle_mesh: Node3D
+var _interact_prev := false
+
+
+## Every peer (session RPC): become / stop being a vehicle.
+func set_vehicle(kind: String, pad: int) -> void:
+	vehicle = kind
+	vehicle_pad = pad
+	if _vehicle_mesh:
+		_vehicle_mesh.queue_free()
+		_vehicle_mesh = null
+	visual.visible = kind == ""
+	if kind != "":
+		_vehicle_mesh = VehicleKit.build(kind)
+		add_child(_vehicle_mesh)
+		velocity = Vector3.ZERO
+	Fx.burst(get_parent(), global_position + Vector3.UP, def.aura_color, 30, 8.0, 0.4, 0.4, -4.0)
+	sfx(&"respawn" if kind == "" else &"rocket_loop", -4.0)
+
+
+func _move_vehicle(dt: float) -> void:
+	var move: Variant = _input.get("move", Vector2.ZERO)
+	var mv: Vector2 = move if move is Vector2 else Vector2.ZERO
+	var yaw := float(_input.get("look_yaw", rotation.y))
+	var up := bool(_input.get("jump", false))
+	var down := bool(_input.get("dash", false))
+	var speed: float = (VehicleKit.SPEC[vehicle] as Dictionary)["speed"]
+	var wish := Basis(Vector3.UP, yaw) * Vector3(mv.x, 0.0, mv.y)
+	if wish.length() > 1.0:
+		wish = wish.normalized()
+	match vehicle:
+		"tank":
+			if not is_on_floor():
+				velocity.y -= GRAVITY * dt
+			var hv := Vector3(velocity.x, 0.0, velocity.z).move_toward(wish * speed * _move_mult(), 30.0 * dt)
+			velocity.x = hv.x
+			velocity.z = hv.z
+			if hv.length() > 0.5:
+				rotation.y = lerp_angle(rotation.y, atan2(-hv.x, -hv.z), clampf(3.0 * dt, 0.0, 1.0))
+			_step_up(dt)
+		"heli":
+			var hv := Vector3(velocity.x, 0.0, velocity.z).move_toward(wish * speed * _move_mult(), 25.0 * dt)
+			velocity.x = hv.x
+			velocity.z = hv.z
+			velocity.y = move_toward(velocity.y, 12.0 if up else (-12.0 if down else 0.0), 30.0 * dt)
+			rotation.y = lerp_angle(rotation.y, yaw, clampf(4.0 * dt, 0.0, 1.0))
+		"plane":
+			var thr := clampf(1.0 - mv.y * 0.45, 0.6, 1.5)  # W faster, S slower
+			rotation.y = lerp_angle(rotation.y, yaw, clampf(2.2 * dt, 0.0, 1.0))
+			var vy := (16.0 if up else 0.0) - (16.0 if down else 0.0)
+			velocity = -global_basis.z * speed * thr * _move_mult() + Vector3.UP * vy
+	if global_position.y > 320.0:
+		velocity.y = minf(velocity.y, 0.0)
+	move_and_slide()
 
 
 func _move(dt: float) -> void:
@@ -579,6 +652,8 @@ func _receive_hit(d: Dictionary) -> void:
 	if not _from_host():
 		return
 	var info := HitInfo.from_dict(d)
+	if vehicle != "":
+		info.damage *= 0.5  # vehicle armour
 	if has_status("mark"):
 		info.damage *= 1.25  # Santa's naughty list
 	hp = maxf(hp - info.damage, 0.0)

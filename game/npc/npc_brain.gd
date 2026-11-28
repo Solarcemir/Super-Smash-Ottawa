@@ -48,6 +48,7 @@ func _physics_process(dt: float) -> void:
 			_reappear_near(_anchor)
 			me = fighter.global_position
 		_pick_target(me)
+		_think_vehicle(me)
 		var far := _anchor != null and home == Vector3.INF and _anchor.global_position.distance_to(me) > leash_players
 		if far:
 			_wander = _anchor.global_position  # catch up with the players
@@ -81,6 +82,10 @@ func _physics_process(dt: float) -> void:
 		else:
 			inp = {"move": Vector2.ZERO, "look_yaw": fighter.rotation.y}
 	inp["jump"] = _jump_t > 0.0
+	if fighter.vehicle == "heli" or fighter.vehicle == "plane":  # hold altitude ~10-22 m above the target/ground
+		var ref_y := _target.global_position.y if _target and is_instance_valid(_target) else me.y - 15.0
+		inp["jump"] = me.y < ref_y + 10.0
+		inp["dash"] = me.y > ref_y + 22.0
 	fighter.set_virtual_input(inp)
 
 
@@ -95,6 +100,11 @@ func _fight(me: Vector3) -> Dictionary:
 		inp["move"] = Vector2(0.7 * _strafe, 0.2)  # circle the target at punching range
 	if to.y > 3.0 and d < 12.0:
 		_jump_t = maxf(_jump_t, 0.12)  # target on a roof: super jump after it
+	if fighter.vehicle != "":  # vehicle guns reach far
+		inp["move"] = Vector2(0.3 * _strafe, -1.0 if d > 25.0 else 0.0)
+		inp["basic"] = d < 70.0
+		inp["power"] = d < 45.0
+		return inp
 	inp["basic"] = d < 2.7
 	inp["power"] = d < 15.0 and randf() < 0.08
 	inp["ultimate"] = d < 9.0 and (fighter.hp < fighter.def.max_hp * 0.7 or randf() < 0.01)
@@ -106,6 +116,32 @@ func _fight(me: Vector3) -> Dictionary:
 
 
 var _anchor: Fighter  ## nearest human player (refreshed every think)
+
+
+var _pad_goal := -1
+
+
+## Now and then walk to a free vehicle nearby and get in (host only, like everything in the brain).
+func _think_vehicle(me: Vector3) -> void:
+	var s := get_node_or_null("/root/Session")
+	if s == null or not s.has_method("free_pad_near") or fighter.vehicle != "" or home != Vector3.INF:
+		_pad_goal = -1
+		return
+	if _pad_goal < 0:
+		if randf() < 0.03:
+			_pad_goal = int(s.call("free_pad_near", me, 60.0))
+		return
+	var pads: Array = s.get("pads")
+	if _pad_goal >= pads.size() or str((pads[_pad_goal] as Dictionary)["rider"]) != "":
+		_pad_goal = -1
+		return
+	var pn := (pads[_pad_goal] as Dictionary)["node"] as Node3D
+	if pn.global_position.distance_to(me) < 6.0:
+		s.call("_host_vehicle", fighter, _pad_goal)
+		_pad_goal = -1
+	else:
+		_target = null
+		_wander = pn.global_position
 
 
 func _nearest_player(me: Vector3) -> Fighter:
