@@ -32,6 +32,15 @@ var percent := 0.0
 var invulnerable := false
 var stun_left := 0.0
 var ko := false
+var hitstop_left := 0.0       ## brief freeze on hits (attacker and victim) for impact feel
+var last_hit_by := ""         ## node name of the last fighter that hit us (KO credit for falls)
+var last_hit_ms := 0
+var _protect_left := 0.0      ## spawn protection
+
+const HITSTOP_VICTIM := 0.08
+const MAX_KNOCKBACK := 45.0  ## m/s; Smash-style scaling, capped so a city block is the worst launch
+const SPAWN_PROTECT := 1.5
+const KO_CREDIT_MS := 6000
 
 ## Replicated by the owner, read by remote copies (see net sync in modes/session.gd).
 var net_pos := Vector3.ZERO
@@ -113,10 +122,17 @@ func _physics_process(dt: float) -> void:
 	_cast_lock -= dt
 	stun_left -= dt
 	_dash_cd -= dt
+	if _protect_left > 0.0:
+		_protect_left -= dt
+		if _protect_left <= 0.0 and _dash_left <= 0.0:
+			invulnerable = false
 	if not is_multiplayer_authority():
 		_follow_network(dt)
 		return
 	if ko:
+		return
+	if hitstop_left > 0.0:
+		hitstop_left -= dt
 		return
 	_move(dt)
 	for slot in 3:
@@ -134,7 +150,7 @@ func _physics_process(dt: float) -> void:
 			var me := multiplayer.get_unique_id()
 			for pid in Net.players:
 				if pid != me and Net.is_loaded(pid):
-					_net_state.rpc_id(pid, global_position, rotation.y, velocity)
+					_net_state.rpc_id(pid, global_position, rotation.y, velocity, invulnerable)
 
 
 const NET_INTERVAL := 1.0 / 30.0
@@ -142,15 +158,23 @@ var _net_clock := 0.0
 
 
 func is_online() -> bool:
-	return multiplayer.has_multiplayer_peer() and not (multiplayer.multiplayer_peer is OfflineMultiplayerPeer)
+	if not multiplayer.has_multiplayer_peer() or multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+		return false
+	return multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED
 
 
 ## Owner -> everyone else, ~30 Hz. Remote copies ease toward it in _follow_network().
 @rpc("authority", "call_remote", "unreliable_ordered")
-func _net_state(p: Vector3, y: float, v: Vector3) -> void:
+func _net_state(p: Vector3, y: float, v: Vector3, invuln: bool) -> void:
 	net_pos = p
 	net_yaw = y
 	net_vel = v
+	invulnerable = invuln  # dash i-frames simulated by the owner; the host needs them to skip hits
+
+
+## Owner/AI helpers.
+func add_hitstop(t: float) -> void:
+	hitstop_left = maxf(hitstop_left, t)
 
 
 func _move(dt: float) -> void:
@@ -187,7 +211,7 @@ func _move(dt: float) -> void:
 	if _dash_left > 0.0:
 		hv = _dash_dir * DASH_SPEED
 		_dash_left -= dt
-		if _dash_left <= 0.0:
+		if _dash_left <= 0.0 and _protect_left <= 0.0:
 			invulnerable = false
 	elif stun_left > 0.0:
 		hv = hv.move_toward(Vector3.ZERO, GROUND_ACCEL * 0.25 * dt)
@@ -296,13 +320,38 @@ func _receive_hit(d: Dictionary) -> void:
 	hp = maxf(hp - info.damage, 0.0)
 	percent += info.damage * PERCENT_PER_DAMAGE
 	stun_left = maxf(stun_left, info.stun)
+	last_hit_by = info.attacker_name
+	last_hit_ms = Time.get_ticks_msec()
 	if is_multiplayer_authority():
 		var kb_scale := (1.0 + percent / 100.0) / maxf(def.weight, 0.1)
-		velocity += info.knockback * kb_scale
+		velocity += (info.knockback * kb_scale).limit_length(MAX_KNOCKBACK)
+		add_hitstop(HITSTOP_VICTIM)
 	damaged.emit(info.damage, info)
 	if hp <= 0.0 and not ko:
 		ko = true
 		knocked_out.emit(info.attacker_peer)
+
+
+## Name of the fighter that gets KO credit right now ("" if nobody hit us recently).
+func ko_credit_name() -> String:
+	return last_hit_by if Time.get_ticks_msec() - last_hit_ms <= KO_CREDIT_MS else ""
+
+
+## Host: KO without a hit (fell out of the world / blast zone). Credit goes to the last attacker.
+func force_ko() -> void:
+	if multiplayer.is_server() and not ko:
+		_force_ko.rpc()
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _force_ko() -> void:
+	var sender := multiplayer.get_remote_sender_id()
+	if sender != 0 and sender != 1:
+		return
+	hp = 0.0
+	ko = true
+	velocity = Vector3.ZERO
+	knocked_out.emit(-1)
 
 
 ## Host: bring a KO'd fighter back (modes decide where/when).
@@ -319,9 +368,13 @@ func _respawn(xform: Transform3D) -> void:
 	percent = 0.0
 	ko = false
 	stun_left = 0.0
+	last_hit_by = ""
 	velocity = Vector3.ZERO
 	global_transform = xform
 	net_pos = xform.origin
+	net_vel = Vector3.ZERO
+	invulnerable = true
+	_protect_left = SPAWN_PROTECT
 	reset_physics_interpolation()
 
 

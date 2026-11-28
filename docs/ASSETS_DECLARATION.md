@@ -32,7 +32,7 @@ or changes an asset. Categories: **Original (jam)** / **Pre-jam (team)** / **Thi
 ## Jam-period assets (add rows as you go)
 | Item | Category | Source / licence / tool |
 |---|---|---|
-| | | |
+| Christmas dressing + snow: `game/world/christmas/*` (procedural lights, wreaths, garlands, big tree, star; deco/tree_snow shaders), snow code in `game/world/city/*.gdshader*`, `snowy_day` / `christmas_eve` looks and falling-snow particles in `game/looks/look_controller.gd` | Original (code, procedural meshes, no external files) | Written with Claude (AI-generated code), T2.4 |
 
 Characters based on public figures are satirical caricatures; characters owned by others (if kept) are
 fan parodies and declared here with their owners.

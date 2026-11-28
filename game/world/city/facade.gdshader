@@ -7,6 +7,7 @@ shader_type spatial;
 // Wall textures are Poly Haven (CC0).
 
 #include "res://world/city/wet.gdshaderinc"
+#include "res://world/city/snow.gdshaderinc"
 
 uniform sampler2D alb0 : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D alb1 : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
@@ -332,6 +333,13 @@ void fragment() {
 		col = mix(col, ovr_rgb * (0.8 + 0.4 * pat), 0.6);
 		metal = 0.55;
 		rough = 0.4;
+	}
+	// snow on parapets / cornices (top rim) and streaks of settled flakes on the stone
+	{
+		float rim = wh_tot - uv.y;
+		float lip = (1.0 - smoothstep(0.0, 0.45 + 0.3 * h21(vec2(floor(uv.x * 2.0), 4.0)), rim)) * snow;
+		col = mix(col, vec3(0.93, 0.96, 1.0), lip);
+		rough = mix(rough, 0.6, lip);
 	}
 	rough = mix(rough, max(rough, 0.45), dfade);
 	emis = min(emis, vec3(1.0));

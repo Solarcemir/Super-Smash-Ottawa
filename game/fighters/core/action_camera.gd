@@ -54,6 +54,18 @@ func add_trauma(amount: float) -> void:
 	_trauma = clampf(_trauma + amount, 0.0, 1.0)
 
 
+## Cinematic push-in (ultimates): pull the camera closer by `amount` (0..1) for `duration` seconds.
+func push_in(amount := 0.35, duration := 0.7) -> void:
+	_push = clampf(amount, 0.0, 0.8)
+	_push_left = duration
+	_push_total = duration
+
+
+var _push := 0.0
+var _push_left := 0.0
+var _push_total := 1.0
+
+
 ## World point under the crosshair (what abilities aim at).
 func get_aim_point() -> Vector3:
 	var from := camera.global_position
@@ -77,7 +89,11 @@ func _process(dt: float) -> void:
 		target.visual.visible = false
 	else:
 		target.visual.visible = true
-		_dist_smooth = lerpf(_dist_smooth, distance, clampf(dt * 10.0, 0.0, 1.0))
+		var push_k := 0.0
+		if _push_left > 0.0:
+			_push_left -= dt
+			push_k = _push * sin(PI * clampf(1.0 - _push_left / _push_total, 0.0, 1.0))
+		_dist_smooth = lerpf(_dist_smooth, distance * (1.0 - push_k), clampf(dt * 10.0, 0.0, 1.0))
 		var pivot := origin + Vector3.UP * SHOULDER.y
 		var desired := pivot + rot * Vector3(SHOULDER.x, 0.0, _dist_smooth)
 		var q := PhysicsRayQueryParameters3D.create(pivot, desired, WORLD_STATIC)

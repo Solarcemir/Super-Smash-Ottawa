@@ -3,6 +3,7 @@ shader_type spatial;
 // COLOR.r = width / 32, COLOR.g = kind: 0 two-way marked, 0.5 one-way marked, 1 unmarked.
 
 #include "res://world/city/wet.gdshaderinc"
+#include "res://world/city/snow.gdshaderinc"
 
 uniform sampler2D alb : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D nrm : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
@@ -66,6 +67,14 @@ void fragment() {
 	float metal = 0.0;
 	float spec = 0.5;
 	apply_wet(col, rg, metal, spec, nm, wpos.xz, 1.0 - paint * 0.5, TIME);
+	// snow: ploughed road, tyre tracks stay dark and wet, slush piles against the curbs
+	float wheel = smoothstep(0.35, 0.8, abs(lanes_f * lanew) ) * (1.0 - smoothstep(1.2, 1.7, abs(lanes_f * lanew)));
+	float edge = smoothstep(w * 0.5 - 2.0, w * 0.5 - 0.3, abs(lat));
+	float cover = mix(0.8, 0.12, wheel * (1.0 - edge)) * (1.0 - 0.6 * paint);
+	cover = mix(cover, 1.0, edge);
+	vec3 nm2 = nm;
+	apply_snow(col, rg, spec, nm2, wpos.xz, 1.0, cover, edge * 0.85 + wheel * 0.3 * snow);
+	nm = nm2;
 	ALBEDO = col;
 	NORMAL_MAP = nm;
 	ROUGHNESS = rg;

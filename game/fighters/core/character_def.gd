@@ -31,4 +31,28 @@ static func load_by_id(char_id: StringName) -> CharacterDef:
 	d.display_name = String(char_id).capitalize()
 	# Distinct placeholder colour per id so players can tell capsules apart before models exist.
 	d.aura_color = Color.from_hsv(float(posmod(hash(String(char_id)), 360)) / 360.0, 0.75, 1.0)
+	d.abilities = placeholder_abilities()
 	return d
+
+
+## Basic jab / power blow / ultimate burst, all using fighters/core/placeholder_strike.tscn.
+static func placeholder_abilities() -> Array[AbilityDef]:
+	var strike: PackedScene = load("res://fighters/core/placeholder_strike.tscn")
+	var specs := [
+		[&"placeholder_basic", "Jab", AbilityDef.Slot.BASIC, 0.45, 0.05, 60.0, 9.0],
+		[&"placeholder_power", "Heavy Blow", AbilityDef.Slot.POWER, 6.0, 0.25, 150.0, 22.0],
+		[&"placeholder_ultimate", "Big Burst", AbilityDef.Slot.ULTIMATE, 30.0, 0.5, 300.0, 45.0],
+	]
+	var out: Array[AbilityDef] = []
+	for s in specs:
+		var ab := AbilityDef.new()
+		ab.id = s[0]
+		ab.display_name = s[1]
+		ab.slot = s[2]
+		ab.cooldown = s[3]
+		ab.cast_time = s[4]
+		ab.damage = s[5]
+		ab.knockback = s[6]
+		ab.effect_scene = strike
+		out.append(ab)
+	return out

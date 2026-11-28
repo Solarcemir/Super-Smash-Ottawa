@@ -151,11 +151,24 @@ sandbox scene; in sessions use the actions above.
 - Test two instances by running the Godot binary directly (tools/godot.sh's lock allows one at a time):
   `$GODOT --path game -- --host` and `$GODOT --path game -- --join=127.0.0.1`.
 
-## Combat rules (modes/sandbox_mode.gd)
-Smash-style percent: hits add percent; knockback = base × (1 + percent/100) / weight. KO when launched
-past the map walls, above 400 m, into the Ottawa River, or at hp 0. Respawn after 3 s at a random
-spawn point (Parliament Hill, Rideau Centre, uOttawa, Château Laurier). Score = KOs. Hitstop 60–90 ms
-and camera shake on hits; ultimates get a short camera push-in.
+## Session API for the HUD and UI (implemented in `modes/session.gd`, node `/root/Session`)
+- `local_fighter: Fighter` → `get_telemetry()`: hp, max_hp, percent, cooldowns[3], cooldown_max[3],
+  ko, display_name, character_id, speed_ms. Ability names/icons: `local_fighter.def.abilities[i]`.
+- `fighters: Dictionary` {peer_id: Fighter}; `scores: Dictionary` {fighter_node_name: {display, peer,
+  npc, kos, deaths}} (host-authoritative, synced); signals `scores_changed`,
+  `kill_feed(attacker_display, victim_display)` (attacker "" = fell / no credit).
+- `camera: ActionCamera` (`add_trauma`, `push_in`, `first_person`), `controller.enabled` (disable input
+  while a menu is open).
+- Characters without a `roster/<id>/character.tres` get 3 placeholder abilities
+  (`fighters/core/placeholder_strike.tscn`) so every id is playable from day one.
+
+## Combat rules (implemented in `modes/session.gd` + `fighters/core/fighter.gd`)
+Smash-style percent: hits add percent (damage × 0.2); knockback = base × (1 + percent/100) / weight,
+capped at 45 m/s. KO at hp 0 or in a blast zone (below the terrain floor or above 600 m; map walls stop
+horizontal exits) — falls credit whoever hit you in the last 6 s. Respawn after 3 s on the start ring
+or the roof of a landmark (Centre Block, Library of Parliament, Château Laurier, Tabaret Hall…) with
+1.5 s spawn protection. Score = KOs/deaths. Hitstop 60–80 ms and camera shake on hits; ultimates push
+the camera in. Not done yet: Ottawa River as a blast zone.
 
 ## Visual direction
 **Anime-style fighters** (cel/toon shading from `fighters/core/toon.gdshader`, rim light, outlines,

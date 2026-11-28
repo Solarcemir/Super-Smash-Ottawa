@@ -3,12 +3,14 @@ shader_type spatial;
 // (1 wall with procedural windows, 0 plain surface (roof, stone), 0.5 emissive lit part: clock faces, signs).
 // UV = metres (u along the wall, v height above ground); UV2.x = window spacing (0 = none), UV2.y = floor height.
 global uniform float night;
+#include "res://world/city/snow.gdshaderinc"
 uniform float metal_roof = 0.0;
 
 varying vec4 vc;
 varying vec2 vuv;
 varying vec2 vuv2;
 varying vec3 wpos;
+varying vec3 wnrm;
 
 float h21(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -19,6 +21,7 @@ void vertex() {
 	vuv = UV;
 	vuv2 = UV2;
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wnrm = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz;
 }
 
 void fragment() {
@@ -50,6 +53,17 @@ void fragment() {
 	if (vc.a < 0.25) {
 		ROUGHNESS = mix(0.8, 0.45, metal_roof);
 		METALLIC = metal_roof * 0.3;
+	}
+	if (vc.a < 0.25 || vc.a > 0.75) {  // roofs, stone tops and ledges hold snow; windows/walls only on near-flat faces
+		float rn = ROUGHNESS;
+		float sp = 0.5;
+		vec3 nn = vec3(0.5, 0.5, 1.0);
+		float flat_up = smoothstep(0.55, 0.9, normalize(wnrm).y);
+		vec3 c2 = col;
+		apply_snow(c2, rn, sp, nn, wpos.xz, flat_up, 1.0, 0.0);
+		ALBEDO = mix(ALBEDO, c2, flat_up);
+		ROUGHNESS = mix(ROUGHNESS, rn, flat_up);
+		METALLIC *= 1.0 - flat_up * snow;
 	}
 	vec3 em = vec3(0.0);
 	em += vec3(1.0, 0.72, 0.4) * lit * night * 1.6;

@@ -1,16 +1,30 @@
 class_name LookController
 extends Node
 ## Time-of-day / weather presets for any level that has a WorldEnvironment and a DirectionalLight3D "Sun".
-## Usage: LookController.attach(level)  (after the level is in the tree). Args: --look=golden|noon|overcast_wet|night_rain.
+## Usage: LookController.attach(level)  (after the level is in the tree). Args: --look=snowy_day|christmas_eve|golden|noon|overcast_wet|night_rain.
 ## L (action cycle_look) cycles. Sets the global shader uniforms wetness / rain / night, the sky, sun, fog, exposure,
 ## rain particles and (when the level exposes `lamp_positions`) a pool of OmniLight3D on the lamps nearest the camera.
 ## If the level has a `refresh_probes()` method it is called after every change (reflection probes re-capture).
 
-const ORDER: Array[String] = ["golden", "blue_hour", "noon", "overcast_wet", "night_rain"]
+const ORDER: Array[String] = ["snowy_day", "christmas_eve", "golden", "blue_hour", "noon", "overcast_wet", "night_rain"]
 const LAMP_POOL := 48
 
 # pano = Poly Haven HDRI id (sun azimuth/elevation follow the HDRI), else a procedural sky from the colours.
 const PRESETS := {
+	# Christmas jam looks: clean, bright, a touch saturated, soft shadows, bloom-friendly, so cel-shaded anime fighters read well.
+	"snowy_day": {
+		"pano": "", "az": 235.0, "el": 30.0, "sky_top": Color(0.5, 0.67, 0.9), "sky_hor": Color(0.88, 0.92, 0.97), "sky_ground": Color(0.78, 0.76, 0.74),
+		"sky_energy": 1.0, "sun_color": Color(1.0, 0.94, 0.86), "sun_energy": 2.4, "sun_soft": 1.2,
+		"ambient": 1.6, "exposure": 0.62, "fog": 0.0011, "fog_color": Color(0.74, 0.83, 0.95), "vfog": 0.0,
+		"glow": 0.45, "glow_thr": 1.5, "wet": 0.0, "rain": 0.0, "night": 0.0, "snow": 1.0, "snowfall": 0.55, "ssr": false, "auto_ev": false,
+		"ev_mult": 1.0, "ev_min": 50.0, "ev_max": 1600.0, "sat": 1.15, "contrast": 1.05,
+	},
+	"christmas_eve": {
+		"pano": "", "az": 215.0, "el": 34.0, "sky_top": Color(0.02, 0.05, 0.2), "sky_hor": Color(0.32, 0.24, 0.45), "sky_ground": Color(0.12, 0.12, 0.2), "sky_energy": 1.0, "sun_color": Color(0.55, 0.68, 1.0), "sun_energy": 0.9, "sun_soft": 1.5,
+		"ambient": 2.3, "exposure": 1.55, "fog": 0.0026, "fog_color": Color(0.14, 0.18, 0.34), "vfog": 0.0,
+		"glow": 1.0, "glow_thr": 0.85, "wet": 0.0, "rain": 0.0, "night": 0.9, "snow": 1.0, "snowfall": 0.8, "ssr": false, "auto_ev": false,
+		"ev_mult": 1.0, "ev_min": 50.0, "ev_max": 800.0, "sat": 1.3, "contrast": 1.04,
+	},
 	"golden": {
 		"pano": "", "sky": "physical", "az": 250.0, "el": 16.0, "sun_color": Color(1.0, 0.88, 0.7), "sun_energy": 3.8,
 		"turb": 2.2, "ray": 3.2, "ray_col": Color(0.26, 0.5, 1.0), "mie_col": Color(1.0, 0.8, 0.62), "ground": Color(0.28, 0.3, 0.34),
@@ -46,11 +60,13 @@ const PRESETS := {
 }
 
 var level: Node3D
-var look := "golden"
+var look := "snowy_day"
 var env: Environment
 var sun: DirectionalLight3D
 var cam_attr: CameraAttributesPractical
 var _rain: GPUParticles3D
+var _snowfall: GPUParticles3D
+var _sun_soft0 := 0.0
 var _lights: Array[OmniLight3D] = []
 var _lamp_t := 0.0
 var _pano_cache: Dictionary = {}
@@ -75,9 +91,12 @@ func _ready() -> void:
 	we.environment = env
 	cam_attr = we.camera_attributes as CameraAttributesPractical
 	sun = level.find_child("Sun", true, false) as DirectionalLight3D
+	if sun != null:
+		_sun_soft0 = sun.light_angular_distance
 	_make_rain()
+	_make_snowfall()
 	_make_lights()
-	var want := "golden"
+	var want := "snowy_day" if level.has_method("get_city_meta") else "golden"
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--look="):
 			want = a.substr(7)
@@ -184,10 +203,15 @@ func apply(name: String) -> void:
 		sun.global_transform = Transform3D(Basis.looking_at(-sd, Vector3.UP), sun.global_position)
 		sun.light_color = p["sun_color"]
 		sun.light_energy = p["sun_energy"]
+		sun.light_angular_distance = float(p.get("sun_soft", _sun_soft0))
 		sun.light_volumetric_fog_energy = 1.0 if float(p["night"]) < 0.3 else 0.25
 	RenderingServer.global_shader_parameter_set("wetness", float(p["wet"]))
 	RenderingServer.global_shader_parameter_set("rain", float(p["rain"]))
 	RenderingServer.global_shader_parameter_set("night", float(p["night"]))
+	RenderingServer.global_shader_parameter_set("snow", float(p.get("snow", 0.0)))
+	var sf := float(p.get("snowfall", 0.0))
+	_snowfall.emitting = sf > 0.02
+	_snowfall.amount_ratio = clampf(sf, 0.05, 1.0)
 	_night = p["night"]
 	_rain.emitting = float(p["rain"]) > 0.02
 	_rain.amount_ratio = clampf(float(p["rain"]), 0.05, 1.0)
@@ -208,6 +232,8 @@ func _process(delta: float) -> void:
 		return
 	if _rain.emitting:
 		_rain.global_position = cam.global_position + Vector3(0, 16, 0)
+	if _snowfall.emitting:
+		_snowfall.global_position = cam.global_position + Vector3(0, 9, 0)
 	_lamp_t -= delta
 	if _lamp_t <= 0.0:
 		_lamp_t = 0.3
@@ -245,6 +271,56 @@ func _make_rain() -> void:
 	_rain.draw_pass_1 = qm
 	_rain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_rain)
+
+
+func _make_snowfall() -> void:
+	_snowfall = GPUParticles3D.new()
+	_snowfall.name = "Snowfall"
+	_snowfall.amount = 9000
+	_snowfall.lifetime = 9.0
+	_snowfall.preprocess = 9.0
+	_snowfall.local_coords = false
+	_snowfall.visibility_aabb = AABB(Vector3(-40, -30, -40), Vector3(80, 50, 80))
+	_snowfall.emitting = false
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(26, 0.5, 26)
+	pm.direction = Vector3(0.25, -1, 0.1)
+	pm.spread = 12.0
+	pm.initial_velocity_min = 1.2
+	pm.initial_velocity_max = 2.4
+	pm.gravity = Vector3.ZERO
+	pm.scale_min = 0.5
+	pm.scale_max = 1.5
+	pm.turbulence_enabled = true
+	pm.turbulence_noise_strength = 0.5
+	pm.turbulence_noise_scale = 2.0
+	pm.turbulence_influence_min = 0.05
+	pm.turbulence_influence_max = 0.15
+	_snowfall.process_material = pm
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.075, 0.075)
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 1))
+	g.set_color(1, Color(1, 1, 1, 0))
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(1.0, 0.5)
+	gt.width = 32
+	gt.height = 32
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_texture = gt
+	mat.albedo_color = Color(1.4, 1.45, 1.6, 0.9)
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	mat.disable_receive_shadows = true
+	qm.material = mat
+	_snowfall.draw_pass_1 = qm
+	_snowfall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_snowfall)
 
 
 func _make_lights() -> void:

@@ -2,6 +2,7 @@ shader_type spatial;
 // City ground: urban gravel/concrete, grass where the park mask is set. World-planar mapping.
 
 #include "res://world/city/wet.gdshaderinc"
+#include "res://world/city/snow.gdshaderinc"
 
 uniform sampler2D mask : filter_linear, repeat_disable;
 uniform sampler2D alb_g : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
@@ -29,6 +30,7 @@ void fragment() {
 	float metal = 0.0;
 	float spec = 0.5;
 	apply_wet(a, rg, metal, spec, nm, wpos.xz, 1.0, TIME);
+	apply_snow(a, rg, spec, nm, wpos.xz, 1.0, mix(0.85, 1.0, park), 0.0);
 	ALBEDO = a;
 	NORMAL_MAP = nm;
 	ROUGHNESS = rg;

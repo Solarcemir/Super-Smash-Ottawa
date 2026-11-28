@@ -38,6 +38,7 @@ func _on_body_entered(body: Node3D) -> void:
 	var victim := body as Fighter
 	var info := HitInfo.new()
 	info.attacker_peer = owner_fighter.peer_id if owner_fighter else 0
+	info.attacker_name = String(owner_fighter.name) if owner_fighter else ""
 	if ability:
 		info.ability_id = ability.id
 		info.damage = ability.damage

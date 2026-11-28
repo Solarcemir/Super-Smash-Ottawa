@@ -5,6 +5,12 @@ extends Node
 ## own fighter; remote copies follow the owner's ~30 Hz state (Fighter._net_state).
 ## Quick-test args: --character=<id>, --host, --join=<ip or code>, --no-upnp, --quality=, --look=
 
+## For the HUD (Part B): scores = {fighter_node_name: {display, peer, npc, kos, deaths}}, synced by the host.
+signal scores_changed
+signal kill_feed(attacker_display: String, victim_display: String)
+
+const RESPAWN_LANDMARKS: Array[String] = ["Centre Block", "Library of Parliament", "Fairmont Château Laurier",
+	"Rideau Centre", "Tabaret Hall", "National Arts Centre", "Supreme Court of Canada"]
 const FEED_SCENE := "res://signal/feed.tscn"
 const LEVEL_SCENE := "res://world/city/city_level.tscn"
 const FIGHTER_SCENE := preload("res://fighters/core/fighter.tscn")
@@ -19,7 +25,9 @@ var camera: ActionCamera
 var controller: PlayerController
 var bounds := Rect2()
 var floor_y := -1.0e9
-var _spawns: Array[Transform3D] = []
+var scores: Dictionary = {}
+var _spawns: Array[Transform3D] = []      ## start positions: a ring around the level's SpawnPoint
+var _respawns: Array[Transform3D] = []    ## start ring + rooftops of landmarks
 
 
 func _ready() -> void:
@@ -41,6 +49,8 @@ func _ready() -> void:
 	bounds = b.rect
 	floor_y = b.floor_y
 	_spawns = _find_spawns()
+	_respawns = _spawns.duplicate()
+	_respawns.append_array(_landmark_roofs())
 
 	camera = ActionCamera.new()
 	camera.name = "ActionCamera"
@@ -81,6 +91,8 @@ func _on_peer_loaded(pid: int) -> void:
 			var f: Fighter = fighters[existing]
 			_rpc_spawn.rpc_id(pid, existing, String(f.def.id), f.global_transform)
 	_rpc_spawn.rpc(pid, Net.character_of(pid), _spawns[fighters.size() % _spawns.size()])
+	if Net.is_online() and pid != 1:
+		_sync_scores.rpc_id(pid, scores)
 
 
 @rpc("authority", "call_local", "reliable")
@@ -96,6 +108,11 @@ func _rpc_spawn(pid: int, char_id: String, xf: Transform3D) -> void:
 	f.reset_physics_interpolation()
 	fighters[pid] = f
 	f.knocked_out.connect(_on_knocked_out.bind(f))
+	f.damaged.connect(_on_damaged.bind(f))
+	f.ability_cast.connect(_on_cast.bind(f))
+	if not scores.has(String(f.name)):
+		scores[String(f.name)] = {"display": f.def.display_name, "peer": pid, "npc": f.is_npc, "kos": 0, "deaths": 0}
+		scores_changed.emit()
 	print("[session] spawned %s (%s) local=%s at %s" % [f.name, char_id, pid == multiplayer.get_unique_id(), xf.origin.snapped(Vector3.ONE * 0.1)])
 	if pid == multiplayer.get_unique_id():
 		local_fighter = f
@@ -128,13 +145,27 @@ func _physics_process(dt: float) -> void:
 			continue
 		var p := f.global_position
 		if p.y < floor_y or p.y > 600.0:
-			_respawn_now(f)
+			f.force_ko()  # blast zone: counts as a KO, credited to whoever hit them last
 
 
 ## --demo-move: the local fighter walks in circles and jumps (netcode tests without a human).
 ## --net-report: every 2 s print where this peer sees every fighter.
 func _debug_tools(dt: float) -> void:
-	if local_fighter and "--demo-move" in OS.get_cmdline_user_args():
+	if local_fighter and "--demo-attack" in OS.get_cmdline_user_args():
+		# Chase the nearest other fighter and use every ability when close (combat netcode test).
+		controller.enabled = false
+		var nearest: Fighter = null
+		for pid in fighters:
+			var o: Fighter = fighters[pid]
+			if o != local_fighter and not o.ko and (nearest == null or o.global_position.distance_to(local_fighter.global_position) < nearest.global_position.distance_to(local_fighter.global_position)):
+				nearest = o
+		if nearest:
+			var to := nearest.global_position - local_fighter.global_position
+			var close := to.length() < 2.5
+			local_fighter.set_virtual_input({"move": Vector2(0.0, -1.0) if not close else Vector2.ZERO,
+				"look_yaw": atan2(-to.x, -to.z), "jump": to.y > 2.0, "aim_point": nearest.global_position,
+				"basic": close, "power": close, "ultimate": close})
+	elif local_fighter and "--demo-move" in OS.get_cmdline_user_args():
 		_demo_t += dt
 		controller.enabled = false
 		local_fighter.set_virtual_input({"move": Vector2(0.0, -1.0), "look_yaw": _demo_t * 0.8,
@@ -145,20 +176,88 @@ func _debug_tools(dt: float) -> void:
 			_report_t = 0.0
 			var parts: PackedStringArray = []
 			for pid in fighters:
-				parts.append("%s@%s" % [(fighters[pid] as Fighter).name, (fighters[pid] as Fighter).global_position.snapped(Vector3.ONE * 0.1)])
+				var fr: Fighter = fighters[pid]
+				parts.append("%s@%s hp=%d %%=%d" % [fr.name, fr.global_position.snapped(Vector3.ONE * 0.1), int(fr.hp), int(fr.percent)])
+			var sc: PackedStringArray = []
+			for k in scores:
+				sc.append("%s %d/%d" % [k, int(scores[k]["kos"]), int(scores[k]["deaths"])])
+			parts.append("scores[" + ", ".join(sc) + "]")
 			print("[net-report] peer %d sees %s" % [multiplayer.get_unique_id(), ", ".join(parts)])
 
 
 func _on_knocked_out(_by_peer: int, f: Fighter) -> void:
 	if Net.is_online() and not multiplayer.is_server():
 		return
+	var victim := String(f.name)
+	var credit := f.ko_credit_name()
+	if scores.has(victim):
+		scores[victim]["deaths"] = int(scores[victim]["deaths"]) + 1
+	if credit != "" and credit != victim and scores.has(credit):
+		scores[credit]["kos"] = int(scores[credit]["kos"]) + 1
+	_sync_scores.rpc(scores)
+	scores_changed.emit()
+	_rpc_kill_feed.rpc(_display(credit) if credit != "" else "", _display(victim))
 	await get_tree().create_timer(RESPAWN_DELAY).timeout
 	if is_instance_valid(f):
 		_respawn_now(f)
 
 
 func _respawn_now(f: Fighter) -> void:
-	f.respawn_at(_spawns[randi() % _spawns.size()])
+	f.respawn_at(_respawns[randi() % _respawns.size()])
+
+
+func _display(fighter_name: String) -> String:
+	var s: Dictionary = scores.get(fighter_name, {})
+	return str(s.get("display", fighter_name))
+
+
+@rpc("authority", "call_remote", "reliable")
+func _sync_scores(s: Dictionary) -> void:
+	scores = s
+	scores_changed.emit()
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_kill_feed(attacker_display: String, victim_display: String) -> void:
+	kill_feed.emit(attacker_display, victim_display)
+
+
+## Impact feel on every peer: hitstop for the attacker, camera shake for whoever is involved locally.
+func _on_damaged(amount: float, info: HitInfo, victim: Fighter) -> void:
+	var attacker := world_root.get_node_or_null(NodePath(info.attacker_name)) as Fighter
+	if attacker:
+		attacker.add_hitstop(0.06)
+	if camera == null:
+		return
+	if victim == local_fighter:
+		camera.add_trauma(0.25 + clampf(amount / 400.0, 0.0, 0.5))
+	elif attacker != null and attacker == local_fighter:
+		camera.add_trauma(0.12)
+
+
+func _on_cast(slot: int, f: Fighter) -> void:
+	if f == local_fighter and camera and slot == AbilityDef.Slot.ULTIMATE:
+		camera.push_in(0.35, 0.8)
+		camera.add_trauma(0.3)
+
+
+## Respawn points on the roofs of famous buildings (super jumps make roofs part of the arena).
+func _landmark_roofs() -> Array[Transform3D]:
+	var out: Array[Transform3D] = []
+	var holder := level.find_child("Landmarks", true, false)
+	if holder == null:
+		return out
+	var space := world_root.get_world_3d().direct_space_state
+	for lm_name in RESPAWN_LANDMARKS:
+		var m := holder.get_node_or_null(NodePath(lm_name.validate_node_name())) as Node3D
+		if m == null:
+			continue
+		var q := PhysicsRayQueryParameters3D.create(m.global_position + Vector3.UP * 250.0,
+			m.global_position + Vector3.DOWN * 50.0, 1)
+		var hit := space.intersect_ray(q)
+		if hit:
+			out.append(Transform3D(Basis(), (hit.position as Vector3) + Vector3.UP * 0.2))
+	return out
 
 
 ## Spawn points: the level's SpawnPoint plus a ring around it, all dropped onto the ground.

@@ -39,10 +39,10 @@ holds (`--bench`), assets declared, PR merged into `main`.
 ## M1 — Playable 1v1 (LAN)
 > Already in place from M0: cast path with host validation, host-side damage/percent/knockback, KO +
 > respawn, basic ActionCamera (orbit, zoom, collision, V first person, `add_trauma`). T1.1/T1.2 finish them.
-- [ ] **T1.1 (A) Combat core** — `fighters/core/`: request_cast → host validation → effect on all peers,
+- [x] **T1.1 (A) Combat core** — `fighters/core/`: request_cast → host validation → effect on all peers,
   cooldowns, hp/percent, knockback scaling, stun, dash, glide, KO + respawn (`modes/sandbox_mode.gd`),
   hitstop + camera shake. *Accept:* 1v1 dummy vs dummy on LAN, KOs counted on both screens.
-- [ ] **T1.2 (A) ActionCamera** — `fighters/core/action_camera.gd`: third-person orbit with collision,
+- [x] **T1.2 (A) ActionCamera** — `fighters/core/action_camera.gd`: third-person orbit with collision,
   wheel zoom, V first/third person, ultimate push-in. *Accept:* never clips through buildings.
 - [ ] **T1.3 (B) HUD** — `ui/hud.*`: hp/percent, 3 ability icons with cooldown sweeps, KO feed,
   scoreboard on Tab, join code display for host. Reads `Fighter.get_telemetry()`.
@@ -60,7 +60,7 @@ holds (`--bench`), assets declared, PR merged into `main`.
 - [ ] **T2.3 (B) NPCs** — `npc/`: AIController (wander on sidewalks/roofs, detect, fight with abilities,
   flee at low hp), NPC spawner (host only, ~6 NPCs), Carney patrols Parliament Hill. Drive fighters only
   through `set_virtual_input`. *Accept:* two NPCs meeting in the street fight visibly; players can join in.
-- [ ] **T2.4 (A) Christmas Ottawa** — `world/christmas/` + `looks/` + city shaders: snow on ground/roofs
+- [x] **T2.4 (A) Christmas Ottawa** — `world/christmas/` + `looks/` + city shaders: snow on ground/roofs
   (global `snow` uniform), falling snow, Christmas lights along roof edges and lamp posts, a big tree on
   Parliament Hill, decorations at the Rideau Centre, presets `snowy_day` and `christmas_eve`; tune the
   background so anime characters sit well in it. *Accept:* reads as Christmas from street and rooftop, 60 fps.

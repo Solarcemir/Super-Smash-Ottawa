@@ -340,6 +340,7 @@ func _surface(id: String, tile: float, tint: Vector3) -> ShaderMaterial:
 
 ## Grid of box-projected reflection probes over the playable core (captured once, re-captured on look changes).
 func _make_probes() -> void:
+	Christmas.attach(self)   # T2.4 jam decorations (lights, big tree, snow caps); idempotent
 	var core := minf(d.half, 360.0)
 	var n := clampi(ceili(2.0 * core / 80.0), 1, 7)
 	var sp := 2.0 * core / n

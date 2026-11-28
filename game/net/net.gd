@@ -42,7 +42,9 @@ func _ready() -> void:
 
 
 func is_online() -> bool:
-	return multiplayer.has_multiplayer_peer() and not (multiplayer.multiplayer_peer is OfflineMultiplayerPeer)
+	if not multiplayer.has_multiplayer_peer() or multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+		return false
+	return multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED
 
 
 func is_host() -> bool:
@@ -97,9 +99,10 @@ func leave() -> void:
 	if _upnp:
 		_upnp.delete_port_mapping(_port, "UDP")
 		_upnp = null
-	if is_online():
-		multiplayer.multiplayer_peer.close()
+	if multiplayer.has_multiplayer_peer() and not (multiplayer.multiplayer_peer is OfflineMultiplayerPeer):
+		multiplayer.multiplayer_peer.close()  # also cancels a pending connection attempt
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	local_loaded = false
 	players.clear()
 	players_changed.emit()
 

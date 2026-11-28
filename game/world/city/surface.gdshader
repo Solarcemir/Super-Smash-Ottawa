@@ -1,6 +1,7 @@
 shader_type spatial;
 // Sidewalks, curbs, footpaths and roofs: world-mapped PBR with wetness/puddles.
 #include "res://world/city/wet.gdshaderinc"
+#include "res://world/city/snow.gdshaderinc"
 
 uniform sampler2D alb : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D nrm : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
@@ -8,6 +9,7 @@ uniform sampler2D orm : hint_default_white, repeat_enable, filter_linear_mipmap_
 uniform vec3 tint = vec3(1.0);
 uniform float tile = 3.0;
 uniform float porous = 1.0;
+uniform float snow_cover = 1.0;   // 1 roofs, ~0.55 shovelled sidewalks (set by world/christmas)
 
 varying vec3 wpos;
 varying vec3 wnrm;
@@ -27,6 +29,7 @@ void fragment() {
 	float metal = 0.0;
 	float spec = 0.5;
 	apply_wet(a, rg, metal, spec, n, wpos.xz, porous * up, TIME);
+	apply_snow(a, rg, spec, n, wpos.xz, smoothstep(0.6, 0.9, abs(wnrm.y)) * up, snow_cover, 0.0);
 	// tangent-space normal -> world (up faces: x east, image-up = -z) -> view space
 	vec3 t = n * 2.0 - 1.0;
 	vec3 nw = normalize(vec3(t.x, t.z, -t.y));
