@@ -27,12 +27,12 @@ func _ready() -> void:
 			continue
 		var def := CharacterDef.load_by_id(StringName(id))
 		var ok_model := def.model_scene != null and def.portrait != null
-		_check("%s_loads" % id, ok_model and def.abilities.size() == 3,
+		_check("%s_loads" % id, ok_model and def.abilities.size() >= 3,
 			{"model": def.model_scene != null, "portrait": def.portrait != null, "abilities": def.abilities.size()})
-		for slot in 3:
+		for slot in def.abilities.size():
 			if args.has("slot") and int(args["slot"]) != slot:
 				continue
-			var base := Vector3(float(i % 6) * 70.0 - 175.0, 0.0, float(i / 6) * 70.0 - 175.0)
+			var base := Vector3(float(i % 8) * 60.0 - 240.0, 0.0, float(i / 8) * 60.0 - 240.0)  # 8 x 8 grid on the 700 m ground
 			i += 1
 			var a := _fighter(CharacterDef.load_by_id(StringName(id)), base)
 			var v := _fighter(CharacterDef.new(), base + Vector3(0, 0, -1.9 if slot == 0 else -2.6))  # melee range for basics
@@ -48,7 +48,7 @@ func _ready() -> void:
 	for p in pairs:
 		var a: Fighter = p["a"]
 		var v: Fighter = p["v"]
-		var key: String = ["basic", "power", "ultimate"][int(p["slot"])]
+		var key: String = Fighter.SLOT_KEYS[int(p["slot"])]
 		a.set_virtual_input({key: true, "aim_point": v.global_position + Vector3.UP})
 	await _frames(6)
 	for p in pairs:

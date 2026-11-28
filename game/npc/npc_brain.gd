@@ -99,6 +99,9 @@ func _fight(me: Vector3) -> Dictionary:
 	inp["power"] = d < 15.0 and randf() < 0.08
 	inp["ultimate"] = d < 9.0 and (fighter.hp < fighter.def.max_hp * 0.7 or randf() < 0.01)
 	inp["dash"] = d > 4.0 and d < 9.0 and randf() < 0.02
+	inp["skill4"] = d < 12.0 and randf() < 0.04
+	inp["skill5"] = d < 20.0 and randf() < 0.05
+	inp["nuke"] = fighter.nuke_ready and d > 30.0 and d < 100.0
 	return inp
 
 

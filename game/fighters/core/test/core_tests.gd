@@ -20,6 +20,7 @@ func _ready() -> void:
 	await _test_cast_hit_cooldown()
 	await _test_ko()
 	await _test_web_swing()
+	await _test_nuke()
 	var ok := results.all(func(r: Dictionary) -> bool: return r.pass)
 	var out := ProjectSettings.globalize_path("res://").path_join("../shots/fighter_core_tests.json").simplify_path()
 	DirAccess.make_dir_recursive_absolute(out.get_base_dir())
@@ -184,6 +185,29 @@ func _test_web_swing() -> void:
 	_check("web_swing_zips_to_wall", moved > 4.0, {"moved_toward_wall_m": snappedf(moved, 0.1)})
 	f.queue_free()
 	wall.queue_free()
+
+
+## The nuke (earned with 2 KOs): KOs everyone around the impact point, never the caster.
+func _test_nuke() -> void:
+	var c: Fighter = FIGHTER.instantiate()
+	c.setup(CharacterDef.load_by_id(&"santa"), 1)
+	add_child(c)
+	c.global_position = Vector3(150.0, 0.0, 0.0)
+	var victims: Array[Fighter] = []
+	for k in 3:
+		var v := _fighter(Vector3(150.0 + (k - 1) * 6.0, 0.0, -50.0))
+		victims.append(v)
+	await _frames(5)
+	c.nuke_ready = true
+	c.set_virtual_input({"nuke": true, "aim_point": Vector3(150.0, 0.0, -50.0)})
+	await _frames(3)
+	c.set_virtual_input({})
+	await _frames(200)  # bomb falls ~1.7 s
+	var kos := victims.filter(func(v: Fighter) -> bool: return v.ko).size()
+	_check("nuke_kos_everyone_but_caster", kos == 3 and not c.ko and not c.nuke_ready, {"kos": kos, "caster_ko": c.ko})
+	for v in victims:
+		v.queue_free()
+	c.queue_free()
 
 
 func _test_cast_hit_cooldown() -> void:

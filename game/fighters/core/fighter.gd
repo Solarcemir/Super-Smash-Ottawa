@@ -19,7 +19,9 @@ const GROUND_ACCEL := 70.0
 const AIR_ACCEL := 28.0
 const TURN_RATE := 14.0
 const PERCENT_PER_DAMAGE := 0.2   ## 50 damage -> +10 %
-const SLOT_KEYS: Array[String] = ["basic", "power", "ultimate"]
+const SLOT_KEYS: Array[String] = ["basic", "power", "ultimate", "skill4", "skill5", "nuke"]
+const SLOTS := 6
+const NUKE_SLOT := 5  ## earned with 2 KOs (session grants it); see fighters/core/nuke/
 const LAYER_PLAYER := 1 << 2
 const LAYER_NPC := 1 << 4
 const MOVE_MASK := (1 << 0) | (1 << 1) | (1 << 3) | (1 << 8)  ## world_static, world_dynamic, vehicle, boundary
@@ -52,6 +54,8 @@ func add_status(s: String, seconds: float) -> void:
 
 
 func ability_for(slot: int) -> AbilityDef:
+	if slot == NUKE_SLOT:
+		return Nuke.ability()
 	if slot == AbilityDef.Slot.POWER and _borrowed_power:
 		return _borrowed_power
 	return def.abilities[slot] if def.abilities.size() > slot else null
@@ -142,7 +146,8 @@ var _jump_prev := false
 var _dash_left := 0.0
 var _dash_cd := 0.0
 var _dash_dir := Vector3.ZERO
-var _cooldowns: Array[float] = [0.0, 0.0, 0.0]
+var _cooldowns: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+var nuke_ready := false
 var _cast_lock := 0.0
 
 @onready var visual: Node3D = $Visual
@@ -205,7 +210,7 @@ func cooldown_left(slot: int) -> float:
 
 func can_cast(slot: int) -> bool:
 	return not ko and ability_for(slot) != null and not has_status("freeze") \
-		and _cooldowns[slot] <= 0.0 and _cast_lock <= 0.0 and stun_left <= 0.0
+		and _cooldowns[slot] <= 0.0 and _cast_lock <= 0.0 and stun_left <= 0.0 and (slot != NUKE_SLOT or nuke_ready)
 
 
 var respawn_delay := 3.0     ## shown by the HUD while KO'd (the mode sets the real delay)
@@ -237,6 +242,7 @@ func get_telemetry() -> Dictionary:
 		"percent": percent, "cooldowns": cds, "cooldown_max": cd_max, "ko": ko,
 		"alive": not ko, "respawn_in": maxf(respawn_delay - float(Time.get_ticks_msec() - _ko_ms) / 1000.0, 0.0) if ko else 0.0,
 		"peer_id": peer_id, "player_name": _player_name(),
+		"extra_cooldowns": [cooldown_left(3), cooldown_left(4)], "nuke_ready": nuke_ready,
 		"speed_ms": Vector3(velocity.x, 0.0, velocity.z).length(),
 		# Keys the camera-feed OSD understands (it is hidden in the brawl profile, but keep them valid).
 		"alt_m": 0.0, "throttle": 0.0, "flight_time_s": 0.0, "battery_v": 16.0,
@@ -246,7 +252,7 @@ func get_telemetry() -> Dictionary:
 # ---------------------------------------------------------------- simulation
 
 func _physics_process(dt: float) -> void:
-	for i in 3:
+	for i in SLOTS:
 		_cooldowns[i] -= dt
 	_cast_lock -= dt
 	stun_left -= dt
@@ -266,7 +272,7 @@ func _physics_process(dt: float) -> void:
 		hitstop_left -= dt
 		return
 	_move(dt)
-	for slot in 3:
+	for slot in SLOTS:
 		if bool(_input.get(SLOT_KEYS[slot], false)) and can_cast(slot):
 			var aim: Variant = _input.get("aim_point", null)
 			_try_cast(slot, aim if aim is Vector3 else global_position - global_basis.z * 30.0)
@@ -298,9 +304,39 @@ func is_online() -> bool:
 ## loading the scene, which then log "node not found".
 func _broadcast(method: StringName, args: Array) -> void:
 	var targets := _loaded_peers()
+	_trusted_local = true  # the local call may run inside a client's RPC: don't let its sender id veto it
 	callv(method, args)
+	_trusted_local = false
 	for pid in targets:
 		callv(&"rpc_id", [pid, method] + args)
+
+
+var _trusted_local := false
+
+
+## True for the host's own calls (direct or via _broadcast) and for RPCs sent by the host.
+func _from_host() -> bool:
+	if _trusted_local:
+		return true
+	var s := multiplayer.get_remote_sender_id()
+	return s == 0 or s == 1
+
+
+## Host: give / take the nuke (2 KOs). Local first (never through an RPC sender check), then the peers.
+func set_nuke(on: bool) -> void:
+	nuke_ready = on
+	_send_loaded(&"_set_nuke", [on])
+	if on:
+		Fx.text_pop(get_parent(), global_position + Vector3.UP * 3.2, "NUKE READY! (G)", Color(1.0, 0.35, 0.1), 120, 2.0)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _set_nuke(on: bool) -> void:
+	if not _from_host():
+		return
+	nuke_ready = on
+	if on:
+		Fx.text_pop(get_parent(), global_position + Vector3.UP * 3.2, "NUKE READY! (G)", Color(1.0, 0.35, 0.1), 120, 2.0)
 
 
 ## Only the remote part of _broadcast (the caller runs the local side itself).
@@ -485,8 +521,12 @@ func _request_cast(slot: int, aim: Vector3) -> void:
 	var sender := multiplayer.get_remote_sender_id()
 	if sender != 0 and sender != get_multiplayer_authority():
 		return  # only the fighter's owner may cast it
-	if ko or slot < 0 or slot >= def.abilities.size():
+	if ko or slot < 0 or slot >= SLOTS or ability_for(slot) == null:
 		return
+	if slot == NUKE_SLOT:
+		if not nuke_ready:
+			return
+		set_nuke(false)  # one nuke per 2 KOs
 	if not aim.is_finite() or aim.distance_to(global_position) > 300.0:
 		aim = global_position - global_basis.z * 30.0  # sanitize what a peer sends
 	# Run it here directly: calling the _do_cast RPC locally from inside this handler would still carry the
@@ -498,8 +538,7 @@ func _request_cast(slot: int, aim: Vector3) -> void:
 
 @rpc("any_peer", "call_local", "reliable")
 func _do_cast(slot: int, aim: Vector3) -> void:
-	var sender := multiplayer.get_remote_sender_id()
-	if sender != 0 and sender != 1:
+	if not _from_host():
 		return  # only the host broadcasts casts
 	_cast_now(slot, aim)
 
@@ -537,8 +576,7 @@ func apply_hit(info: HitInfo) -> void:
 
 @rpc("any_peer", "call_local", "reliable")
 func _receive_hit(d: Dictionary) -> void:
-	var sender := multiplayer.get_remote_sender_id()
-	if sender != 0 and sender != 1:
+	if not _from_host():
 		return
 	var info := HitInfo.from_dict(d)
 	if has_status("mark"):
@@ -596,8 +634,7 @@ func force_ko() -> void:
 
 @rpc("any_peer", "call_local", "reliable")
 func _force_ko() -> void:
-	var sender := multiplayer.get_remote_sender_id()
-	if sender != 0 and sender != 1:
+	if not _from_host():
 		return
 	hp = 0.0
 	ko = true
@@ -613,8 +650,7 @@ func respawn_at(xform: Transform3D) -> void:
 
 @rpc("any_peer", "call_local", "reliable")
 func _respawn(xform: Transform3D) -> void:
-	var sender := multiplayer.get_remote_sender_id()
-	if sender != 0 and sender != 1:
+	if not _from_host():
 		return
 	hp = def.max_hp
 	percent = 0.0

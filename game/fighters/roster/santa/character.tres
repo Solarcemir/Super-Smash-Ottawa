@@ -1,10 +1,11 @@
-[gd_resource type="Resource" script_class="CharacterDef" load_steps=9 format=3]
+[gd_resource type="Resource" script_class="CharacterDef" load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://fighters/core/character_def.gd" id="1_def"]
 [ext_resource type="PackedScene" path="res://fighters/roster/santa/model.glb" id="2_model"]
 [ext_resource type="Texture2D" path="res://fighters/roster/santa/portrait.png" id="3_portrait"]
 [ext_resource type="Script" path="res://fighters/core/ability_def.gd" id="4_ab"]
 [ext_resource type="PackedScene" path="res://fighters/roster/santa/santa_fx.tscn" id="5_fx"]
+[ext_resource type="PackedScene" path="res://fighters/core/extra/extra_fx.tscn" id="6_extra"]
 
 [sub_resource type="Resource" id="Ab_0"]
 script = ExtResource("4_ab")
@@ -45,6 +46,32 @@ stun = 0.0
 effect_scene = ExtResource("5_fx")
 description = "3 s of twin eye lasers (steer by turning); targets hit are marked NAUGHTY: +25% damage taken for 6 s."
 
+[sub_resource type="Resource" id="Ab_3"]
+script = ExtResource("4_ab")
+id = &"santa_dive"
+display_name = "Sleigh Dive"
+slot = 0
+cooldown = 6.0
+cast_time = 0.1
+damage = 70.0
+knockback = 22.0
+stun = 0.0
+effect_scene = ExtResource("6_extra")
+description = "Leap and crash down in a burst of gold and red."
+
+[sub_resource type="Resource" id="Ab_4"]
+script = ExtResource("4_ab")
+id = &"santa_coal"
+display_name = "Naughty Coal"
+slot = 0
+cooldown = 5.0
+cast_time = 0.1
+damage = 24.0
+knockback = 9.0
+stun = 0.0
+effect_scene = ExtResource("6_extra")
+description = "A fan of 7 exploding coal lumps."
+
 [resource]
 script = ExtResource("1_def")
 id = &"santa"
@@ -57,7 +84,7 @@ weight = 1.2
 move_speed = 7.5
 jump_velocity = 36.0
 air_jumps = 1
-abilities = Array[ExtResource("4_ab")]([SubResource("Ab_0"), SubResource("Ab_1"), SubResource("Ab_2")])
+abilities = Array[ExtResource("4_ab")]([SubResource("Ab_0"), SubResource("Ab_1"), SubResource("Ab_2"), SubResource("Ab_3"), SubResource("Ab_4")])
 anim_basic = Array[StringName]([&"Punch_Jab", &"Punch_Cross"])
 anim_power = &"Spell_Simple_Shoot"
 anim_ultimate = &"Spell_Simple_Shoot"

@@ -63,6 +63,16 @@ func _ready() -> void:
 	controller.camera = camera
 	add_child(controller)
 	_setup_hud_and_music(args)
+	_skills_label = Label.new()  # skills 4/5 + nuke status (the HUD shows slots 1-3)
+	_skills_label.add_theme_font_size_override("font_size", 22)
+	_skills_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	_skills_label.add_theme_constant_override("outline_size", 6)
+	var sl := CanvasLayer.new()
+	sl.layer = 40
+	sl.add_child(_skills_label)
+	add_child(sl)
+	_skills_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 34)
+	_skills_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	pause_menu = PauseMenu.new()
 	pause_menu.session = self
 	add_child(pause_menu)
@@ -184,7 +194,22 @@ func _on_player_left(pid: int) -> void:
 # ---------------------------------------------------------------- KO / out of bounds (host)
 
 var _demo_t := 0.0
+var _nuke_demo_t := 0.0
 var _report_t := 0.0
+
+
+func _process(_dt: float) -> void:
+	if _skills_label == null or local_fighter == null:
+		return
+	var parts := PackedStringArray()
+	for i: int in [3, 4]:
+		var ab := local_fighter.ability_for(i)
+		if ab:
+			var cd := local_fighter.cooldown_left(i)
+			parts.append("[%s] %s %s" % ["F" if i == 3 else "C", ab.display_name, ("%.0fs" % cd) if cd > 0.0 else "READY"])
+	parts.append("[G] NUKE READY!" if local_fighter.nuke_ready else "[G] nuke: %d KOs" % Nuke.KILLS_TO_EARN)
+	_skills_label.text = "     ".join(parts)
+	_skills_label.modulate = Color(1.0, 0.5, 0.3) if local_fighter.nuke_ready else Color(1, 1, 1, 0.9)
 
 
 func _physics_process(dt: float) -> void:
@@ -223,6 +248,14 @@ func _debug_tools(dt: float) -> void:
 		controller.enabled = false
 		local_fighter.set_virtual_input({"move": Vector2(0.0, -1.0), "look_yaw": _demo_t * 0.8,
 			"jump": fmod(_demo_t, 2.0) < 0.1})
+	if local_fighter and "--demo-nuke" in OS.get_cmdline_user_args():  # demo/test: nuke 60 m ahead 3 s after spawn
+		_nuke_demo_t += dt
+		if _nuke_demo_t > 3.0 and _nuke_demo_t < 3.1:
+			local_fighter.nuke_ready = true
+			controller.enabled = false
+		if _nuke_demo_t > 3.0:
+			local_fighter.set_virtual_input({"nuke": local_fighter.nuke_ready,
+				"aim_point": local_fighter.global_position - local_fighter.global_basis.z * 60.0})
 	if "--net-report" in OS.get_cmdline_user_args():
 		_report_t += dt
 		if _report_t >= 2.0:
@@ -247,6 +280,12 @@ func _on_knocked_out(_by_peer: int, f: Fighter) -> void:
 		scores[victim]["deaths"] = int(scores[victim]["deaths"]) + 1
 	if credit != "" and credit != victim and scores.has(credit):
 		scores[credit]["kos"] = int(scores[credit]["kos"]) + 1
+		_nuke_streak[credit] = int(_nuke_streak.get(credit, 0)) + 1
+		if int(_nuke_streak[credit]) >= Nuke.KILLS_TO_EARN:  # every 2 KOs earns a nuke (key G)
+			var killer := world_root.get_node_or_null(NodePath(credit)) as Fighter
+			if killer and not killer.nuke_ready:
+				_nuke_streak[credit] = 0
+				killer.set_nuke(true)
 	_to_loaded(&"_sync_scores", [scores], false)
 	scores_changed.emit()
 	_to_loaded(&"_rpc_kill_feed", [_display(credit) if credit != "" else "", _display(victim), _color_of(credit), _color_of(victim)])
@@ -386,6 +425,8 @@ func _color_of(fighter_name: String) -> Color:
 # ---------------------------------------------------------------- HUD (ui/hud.tscn, Part B), music, match clock
 
 var hud: Node
+var _nuke_streak: Dictionary = {}  ## host: KOs since the last nuke, per fighter name
+var _skills_label: Label
 var pause_menu: PauseMenu
 var match_seconds := 300.0     ## --match-time=<s>; 0 = endless sandbox
 var _time_left := 0.0

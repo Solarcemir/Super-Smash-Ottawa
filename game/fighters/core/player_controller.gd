@@ -25,5 +25,8 @@ func _physics_process(_dt: float) -> void:
 		"basic": captured and Input.is_action_pressed("basic"),
 		"power": captured and Input.is_action_pressed("power"),
 		"ultimate": captured and Input.is_action_pressed("ultimate"),
+		"skill4": captured and Input.is_action_pressed("skill4"),
+		"skill5": captured and Input.is_action_pressed("skill5"),
+		"nuke": captured and Input.is_action_pressed("nuke"),
 		"aim_point": aim,
 	})
