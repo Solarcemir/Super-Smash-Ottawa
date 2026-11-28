@@ -56,7 +56,7 @@ func _shell(w: Node, from: Vector3, vel: Vector3, gravity: float, blast: float, 
 	p.add_child(body)
 	Fx.trail(p, Color(0.75, 0.75, 0.75), 30, 0.5, 0.6, 20.0)
 	Fx.trail(p, FIRE, 20, 0.25, 0.2, 10.0)
-	var owner_ref := weakref(c)  # the shooter may leave the game while the shell is still flying
+	var owner_ref: WeakRef = weakref(c)  # the shooter may leave the game while the shell is still flying
 	p.on_impact = func(pos: Vector3, _hit: Fighter) -> void:
 		var shooter := owner_ref.get_ref() as Fighter
 		Fx.explosion(w, pos, FIRE, blast * 0.7, Color(1, 0.9, 0.6))
