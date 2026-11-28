@@ -8,7 +8,7 @@ var _pick_btn: Button
 
 
 func _ready() -> void:
-	theme = UiKit.theme()
+	UiKit.setup_screen(self)
 	_net = UiKit.net()
 	UiKit.add_backdrop(self, Color(0.8, 0.85, 1.0))
 	var v := UiKit.column(self, 760)

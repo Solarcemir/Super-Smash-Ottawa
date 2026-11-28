@@ -32,7 +32,7 @@ or changes an asset. Categories: **Original (jam)** / **Pre-jam (team)** / **Thi
 ## Jam-period assets (add rows as you go)
 | Item | Category | Source / licence / tool |
 |---|---|---|
-| | | |
+| UI screens (`game/ui/`: boot warning, main menu, lobby, character select, results, character cards, UiKit theme), menu backdrop shader (`ui/backdrop.gdshader`), Net stub + UI flow test (`ui/dev/`) | Original (jam) + AI-generated code | Written with Claude (Anthropic); procedural visuals only, no external textures or fonts (system font) |
 
 Characters based on public figures are satirical caricatures; characters owned by others (if kept) are
 fan parodies and declared here with their owners.

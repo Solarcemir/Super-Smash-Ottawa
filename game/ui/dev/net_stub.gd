@@ -1,11 +1,26 @@
 extends Node
 ## Local stand-in for the Net autoload (T0.3) so the UI flow works before networking exists.
-## UiKit.net() returns the real /root/Net when it is registered, otherwise this.
-## Same public API the UI relies on; the extra methods below are the UI's proposal for T0.3:
-##   set_player_name(name), set_character(id), set_ready(bool), start_session() [host only],
-##   get_join_code(), is_host(), my_peer_id(), signal connection_failed(reason).
-## When hosting, a fake "Elf" player joins after a moment, picks a fighter and readies up,
-## so the whole Menu -> Host -> Select -> Start path can be clicked through by one person.
+## UiKit.net() returns the real /root/Net when it is registered, otherwise this (added to root deferred).
+##
+## === Net API the UI uses: PROPOSAL FOR T0.3 (Part A) ===
+## From docs/ARCHITECTURE.md:
+##   host(port := 7777) -> Error, join(address: String, port := 7777) -> Error, leave()
+##   players: Dictionary  {peer_id: {name, character_id, ready}}
+##   signals player_joined(peer_id), player_left(peer_id), players_changed, session_started
+## Extra, needed by ui/ (please add these to net/net.gd with the same names/signatures):
+##   set_player_name(name: String)      local player's display name (sent to everyone)
+##   set_character(id: String)          local player's fighter pick (synced to everyone)
+##   set_ready(ready: bool)             local player's lock-in state (synced)
+##   start_session()                    host only: everyone loads modes/session.tscn (emits session_started)
+##   all_ready() -> bool                every player has a character_id and ready == true
+##   get_join_code() -> String          host: code to share; client: what it connected to
+##   is_host() -> bool
+##   my_peer_id() -> int
+##   signal connection_failed(reason: String)   join/host failed or connection lost
+## join() may return OK and connect asynchronously; the lobby just listens to players_changed.
+##
+## Stub behaviour: when hosting, a fake "Elf (stub)" joins after ~1.2 s, picks Snowbert (frosty) and
+## readies ~1.5 s later, so Menu -> Host -> Select -> Start can be clicked through by one person.
 
 signal player_joined(peer_id: int)
 signal player_left(peer_id: int)
@@ -27,7 +42,7 @@ func host(port := 7777) -> Error:
 	_code = "STUB-%04d" % (port % 10000)
 	players[1] = {"name": _name, "character_id": "", "ready": false}
 	players_changed.emit()
-	get_tree().create_timer(1.2).timeout.connect(_fake_join)
+	_tree().create_timer(1.2).timeout.connect(_fake_join)
 	return OK
 
 
@@ -72,7 +87,7 @@ func set_ready(r: bool) -> void:
 		players_changed.emit()
 		# In the stub the "host" starts as soon as a joining client readies.
 		if r and not _host:
-			get_tree().create_timer(1.0).timeout.connect(func() -> void: session_started.emit())
+			_tree().create_timer(1.0).timeout.connect(func() -> void: session_started.emit())
 
 
 func start_session() -> void:
@@ -107,8 +122,13 @@ func _fake_join() -> void:
 	players[7] = {"name": "Elf (stub)", "character_id": "", "ready": false}
 	player_joined.emit(7)
 	players_changed.emit()
-	get_tree().create_timer(1.5).timeout.connect(func() -> void:
+	_tree().create_timer(1.5).timeout.connect(func() -> void:
 		if players.has(7):
 			(players[7] as Dictionary)["character_id"] = "frosty"
 			(players[7] as Dictionary)["ready"] = true
 			players_changed.emit())
+
+
+## Works before the stub has entered the tree (UiKit.net() adds it deferred).
+func _tree() -> SceneTree:
+	return Engine.get_main_loop() as SceneTree

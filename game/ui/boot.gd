@@ -7,9 +7,14 @@ var _shown_at := 0.0
 
 
 func _ready() -> void:
-	theme = UiKit.theme()
+	UiKit.setup_screen(self)
 	UiKit.add_backdrop(self, Color(0.45, 0.45, 0.55))
-	var v := UiKit.column(self, 1000)
+	var outer := UiKit.column(self, 1100)
+	var panel := PanelContainer.new()
+	outer.add_child(panel)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 22)
+	panel.add_child(v)
 	var head := UiKit.title("WARNING", 72)
 	head.add_theme_color_override("font_color", Color(1, 0.85, 0.3))
 	v.add_child(head)
@@ -22,11 +27,11 @@ func _ready() -> void:
 	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	body.custom_minimum_size.x = 1000
 	v.add_child(body)
-	var press := UiKit.label("Press any button to continue", 24, UiKit.GOLD)
+	var press := UiKit.label("Press any button to continue", 26, UiKit.GOLD)
 	press.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(press)
+	outer.add_child(press)
 	var tw := press.create_tween().set_loops()
-	tw.tween_property(press, "modulate:a", 0.35, 0.7)
+	tw.tween_property(press, "modulate:a", 0.55, 0.7)
 	tw.tween_property(press, "modulate:a", 1.0, 0.7)
 	_shown_at = Time.get_ticks_msec() / 1000.0
 	UiKit.fade_in(self)

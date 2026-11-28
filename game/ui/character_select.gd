@@ -10,6 +10,8 @@ var _preview_name: Label
 var _preview_role: Label
 var _preview_abilities: Label
 var _preview_swatch: ColorRect
+var _preview_card: CharacterCard
+var _players_box: VBoxContainer
 var _lock_btn: Button
 var _start_btn: Button
 var _status: Label
@@ -18,7 +20,7 @@ var _locked := false
 
 
 func _ready() -> void:
-	theme = UiKit.theme()
+	UiKit.setup_screen(self)
 	_net = UiKit.net()
 	UiKit.add_backdrop(self, Color(0.75, 0.75, 0.9))
 
@@ -64,17 +66,35 @@ func _ready() -> void:
 	_preview_swatch = ColorRect.new()
 	_preview_swatch.custom_minimum_size.y = 8
 	pv.add_child(_preview_swatch)
-	_preview_name = UiKit.title("", 52)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 28)
+	pv.add_child(top)
+	_preview_card = CharacterCard.new()
+	_preview_card.focus_mode = Control.FOCUS_NONE
+	_preview_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_preview_card.custom_minimum_size = Vector2(250, 280)
+	top.add_child(_preview_card)
+	var info_col := VBoxContainer.new()
+	info_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(info_col)
+	_preview_name = UiKit.title("", 50)
 	_preview_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	pv.add_child(_preview_name)
-	_preview_role = UiKit.label("", 24, UiKit.ICE)
-	pv.add_child(_preview_role)
+	_preview_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_preview_name.custom_minimum_size.x = 200
+	info_col.add_child(_preview_name)
+	_preview_role = UiKit.label("", 26, UiKit.ICE)
+	info_col.add_child(_preview_role)
 	_preview_abilities = UiKit.label("", 22)
-	pv.add_child(_preview_abilities)
+	_preview_abilities.add_theme_constant_override("line_spacing", 8)
+	info_col.add_child(_preview_abilities)
+	pv.add_child(UiKit.label("PLAYERS", 18, Color(1, 1, 1, 0.55)))
+	_players_box = VBoxContainer.new()
+	_players_box.add_theme_constant_override("separation", 6)
+	pv.add_child(_players_box)
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	pv.add_child(spacer)
-	_status = UiKit.label("", 20, Color(1, 1, 1, 0.75))
+	_status = UiKit.label("", 22, UiKit.GOLD)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	pv.add_child(_status)
 	_lock_btn = UiKit.button("Lock in", _on_lock, 300)
@@ -115,12 +135,13 @@ func _show_preview(id: String) -> void:
 	var info: Dictionary = _cards[_index_of(id)].info
 	_preview_name.text = str(info.get("name", ""))
 	_preview_role.text = str(info.get("role", ""))
-	_preview_swatch.color = info.get("c1", Color.WHITE)
+	_preview_swatch.color = (info.get("c1", Color.WHITE) as Color).lightened(0.15)
+	_preview_card.show_character(id)
 	var ab: Array = info.get("abilities", [])
 	var slots := ["BASIC", "POWER", "ULTIMATE"]
 	var lines := PackedStringArray()
 	for i in mini(3, ab.size()):
-		lines.append("%s   %s" % [slots[i], ab[i]])
+		lines.append("%s  ·  %s" % [slots[i], ab[i]])
 	_preview_abilities.text = "\n".join(lines)
 
 
@@ -172,6 +193,27 @@ func _refresh() -> void:
 		if c.char_id == _picked:
 			c.taken_by = ("YOU " + c.taken_by).strip_edges()
 		c.queue_redraw()
+
+	for c: Node in _players_box.get_children():
+		c.queue_free()
+	var pids: Array = players.keys()
+	pids.sort()
+	for id: int in pids:
+		var p: Dictionary = players[id]
+		var cid := str(p.get("character_id", ""))
+		var pinfo: Dictionary = UiKit.character(cid) if not cid.is_empty() else {}
+		var row := HBoxContainer.new()
+		var sw := ColorRect.new()
+		sw.custom_minimum_size = Vector2(10, 30)
+		sw.color = pinfo.get("c1", Color(1, 1, 1, 0.15))
+		row.add_child(sw)
+		var nl := UiKit.label(str(p.get("name", "?")) + ("  (you)" if id == me else ""), 22)
+		nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(nl)
+		row.add_child(UiKit.label(str(pinfo.get("name", "choosing...")), 22, UiKit.ICE))
+		var rdy: bool = p.get("ready", false)
+		row.add_child(UiKit.label("READY" if rdy else "...", 22, UiKit.GREEN.lightened(0.2) if rdy else Color(1, 1, 1, 0.4)))
+		_players_box.add_child(row)
 
 	var is_host: bool = _net.is_host()
 	var everyone: bool = _net.all_ready()

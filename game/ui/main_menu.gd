@@ -12,7 +12,7 @@ var _join_btn: Button
 
 
 func _ready() -> void:
-	theme = UiKit.theme()
+	UiKit.setup_screen(self)
 	_net = UiKit.net()
 	_net.leave()
 	_net.connect("connection_failed", _on_failed)

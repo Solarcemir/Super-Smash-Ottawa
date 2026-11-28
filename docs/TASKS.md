@@ -26,7 +26,7 @@ holds (`--bench`), assets declared, PR merged into `main`.
   autoload `Net` in `project.godot`, `run/main_scene` = `res://ui/boot.tscn`, empty `modes/session.tscn`
   that loads Feed + Ottawa level and spawns one Fighter at the SpawnPoint.
   *Accept:* walk/super-jump around Ottawa with a capsule fighter; old sandbox still runs.
-- [ ] **T0.2 (B) UI flow skeleton** — `ui/`: boot (flashing-lights/violence warning), main menu, lobby,
+- [x] **T0.2 (B) UI flow skeleton** — `ui/`: boot (flashing-lights/violence warning), main menu, lobby,
   character select (grid of 11 portraits, placeholders ok), results; wired to `Net` signals (use a stub
   `Net` until T0.3 lands). *Accept:* click through Menu → Host → Select → loads `modes/session.tscn`.
 - [ ] **T0.3 (A) Net session** — `net/`: host/join (ENet), UPnP + join code, players dict, character

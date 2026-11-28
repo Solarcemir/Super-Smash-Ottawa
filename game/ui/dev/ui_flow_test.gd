@@ -2,14 +2,23 @@ extends SceneTree
 ## T0.2 acceptance test: Boot -> Main menu -> Host -> Lobby -> Character select -> Lock in -> Start,
 ## driven ONLY by simulated gamepad buttons (proves the flow works on a controller), with a screenshot
 ## of every screen. Uses the Net stub. Run:
-##   bash tools/godot.sh raw --resolution 1920x1080 -s res://ui/dev/ui_flow_test.gd
+##   xvfb-run -a bash tools/godot.sh raw --resolution 1920x1080 -s res://ui/dev/ui_flow_test.gd
+##   (720p check: ... --resolution 1280x720 -s res://ui/dev/ui_flow_test.gd -- --prefix=ui720_)
 ## Screenshots land in shots/ui_*.png. Prints PASS/FAIL lines and exits 0 when all pass.
 
 var _fails := 0
+var _prefix := "ui_"   # override with: -- --prefix=ui720_  (e.g. for a --resolution 1280x720 run)
 
 
 func _initialize() -> void:
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--prefix="):
+			_prefix = a.trim_prefix("--prefix=")
 	_run.call_deferred()
+	# Watchdog: a script error stops the coroutine, so never hang the caller.
+	create_timer(300.0).timeout.connect(func() -> void:
+		print("[ui] FAIL timed out (script error above?)")
+		quit(1))
 
 
 func _run() -> void:
@@ -32,6 +41,7 @@ func _run() -> void:
 	await _wait(3.2)                     # stub elf joins, picks Frosty, readies
 	await _shot("ui_3_lobby")
 	var net: Node = UiKit.net()
+	_check(net.is_inside_tree(), "Net (or stub) created from a screen's _ready is inside the tree")
 	_check(net.players.size() == 2, "stub second player joined (%d players)" % net.players.size())
 	_pad(JOY_BUTTON_A)                   # Choose fighter
 	await _frames(30)
@@ -47,8 +57,8 @@ func _run() -> void:
 	await _shot("ui_4_character_select")
 	_pad(JOY_BUTTON_A)                   # Lock in -> focus to Start
 	await _frames(15)
-	var me: Dictionary = net.players[net.my_peer_id()]
-	_check(me["character_id"] == "tungtung" and me["ready"], "picked + locked in Tung Tung")
+	var me: Dictionary = net.players.get(net.my_peer_id(), {})
+	_check(me.get("character_id", "") == "tungtung" and me.get("ready", false), "picked + locked in Tung Tung")
 	var start := root.gui_get_focus_owner() as Button
 	_check(start != null and start.text == "Start match" and not start.disabled, "host can start when all ready")
 	await _shot("ui_5_ready")
@@ -90,7 +100,7 @@ func _check(ok: bool, what: String) -> void:
 
 func _shot(name: String) -> void:
 	await RenderingServer.frame_post_draw
-	root.get_texture().get_image().save_png(ProjectSettings.globalize_path("res://../shots/%s.png" % name))
+	root.get_texture().get_image().save_png(ProjectSettings.globalize_path("res://../shots/%s%s.png" % [_prefix, name.trim_prefix("ui_")]))
 
 
 func _frames(n: int) -> void:

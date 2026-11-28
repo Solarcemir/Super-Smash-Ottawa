@@ -10,11 +10,8 @@ var _glow := 0.0
 
 
 func setup(id: String) -> void:
-	char_id = id
-	info = UiKit.character(id) if id != "random" else {
-		"id": "random", "name": "Random", "role": "Surprise me", "c1": Color(0.3, 0.3, 0.4), "c2": UiKit.GOLD,
-		"abilities": ["?", "?", "?"]}
-	custom_minimum_size = Vector2(180, 200)
+	show_character(id)
+	custom_minimum_size = Vector2(196, 220)
 	focus_mode = Control.FOCUS_ALL
 	text = ""
 	add_theme_stylebox_override("normal", StyleBoxEmpty.new())
@@ -24,6 +21,15 @@ func setup(id: String) -> void:
 	focus_entered.connect(_set_glow.bind(1.0))
 	focus_exited.connect(_set_glow.bind(0.0))
 	mouse_entered.connect(grab_focus)
+
+
+## Change which fighter this card shows (also used by the big preview, which is not focusable).
+func show_character(id: String) -> void:
+	char_id = id
+	info = UiKit.character(id) if id != "random" else {
+		"id": "random", "name": "Random", "role": "Surprise me", "c1": Color(0.3, 0.3, 0.4), "c2": UiKit.GOLD,
+		"abilities": ["?", "?", "?"]}
+	queue_redraw()
 
 
 func _set_glow(v: float) -> void:
@@ -50,20 +56,21 @@ func _draw() -> void:
 		draw_circle(r.size * Vector2(0.5, 0.42), r.size.x * 0.36, Color(1, 1, 1, 0.08))
 		var initials := _initials(str(info.get("name", "?")))
 		var font := get_theme_default_font()
-		var fs := 72
+		var fs := int(r.size.x * 0.4)
 		var tw := font.get_string_size(initials, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		draw_string_outline(font, Vector2((r.size.x - tw) * 0.5, r.size.y * 0.55), initials,
 			HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 10, Color(0, 0, 0, 0.55))
 		draw_string(font, Vector2((r.size.x - tw) * 0.5, r.size.y * 0.55), initials,
 			HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
 	# name strip
-	var strip := Rect2(0, r.size.y - 44, r.size.x, 44)
+	var sh := 44.0 * maxf(1.0, floorf(r.size.x / 180.0))
+	var strip := Rect2(0, r.size.y - sh, r.size.x, sh)
 	draw_rect(strip, Color(0, 0, 0, 0.6))
 	var font2 := get_theme_default_font()
 	var label := str(info.get("name", "?"))
-	var fs2 := 18 if label.length() < 16 else 14
+	var fs2 := (18 if label.length() < 16 else 14) * maxi(1, int(r.size.x / 180.0))
 	var w := font2.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2).x
-	draw_string(font2, Vector2((r.size.x - w) * 0.5, r.size.y - 16), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2, Color.WHITE)
+	draw_string(font2, Vector2((r.size.x - w) * 0.5, r.size.y - sh * 0.36), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2, Color.WHITE)
 	if not taken_by.is_empty():
 		draw_rect(Rect2(0, 0, r.size.x, 30), Color(0, 0, 0, 0.6))
 		draw_string(font2, Vector2(8, 21), taken_by, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 16, 15, UiKit.GOLD)

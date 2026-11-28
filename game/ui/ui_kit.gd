@@ -47,19 +47,24 @@ const ROSTER: Array[Dictionary] = [
 static var last_results: Dictionary = {}
 
 static var _theme: Theme
+static var _stub: Node
 
 
 ## The real Net autoload (T0.3) if present, otherwise a local stand-in with the same API.
+## Safe to call from any _ready: the stub is cached and added to root deferred (root is busy
+## setting up children during scene changes, so a direct add_child would fail).
 static func net() -> Node:
 	var root: Window = (Engine.get_main_loop() as SceneTree).root
 	var n: Node = root.get_node_or_null("Net")
-	if n == null:
-		n = root.get_node_or_null("NetStub")
-	if n == null:
-		n = (load("res://ui/dev/net_stub.gd") as GDScript).new()
-		n.name = "NetStub"
-		root.add_child(n)
-	return n
+	if n != null:
+		return n
+	if _stub == null or not is_instance_valid(_stub):
+		_stub = root.get_node_or_null("NetStub")
+	if _stub == null:
+		_stub = (load("res://ui/dev/net_stub.gd") as GDScript).new()
+		_stub.name = "NetStub"
+		root.add_child.call_deferred(_stub)
+	return _stub
 
 
 ## Load the gameplay session; until modes/session.tscn exists (T0.1) show a notice instead.
@@ -70,14 +75,16 @@ static func launch_session(from: Control) -> void:
 	toast(from, "Match would start here: modes/session.tscn arrives with T0.1")
 
 
-## Short message that slides in at the top of the screen and fades out.
+## Short notice in the middle of the screen that fades out.
 static func toast(parent: Control, text: String) -> void:
 	var l := label(text, 24, Color.WHITE)
 	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", _box(Color(0.5, 0.05, 0.1, 0.92), GOLD, 3, 14, 20))
 	p.add_child(l)
-	p.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	p.set_anchors_preset(Control.PRESET_CENTER)
 	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	p.offset_top = 24
+	p.grow_vertical = Control.GROW_DIRECTION_BOTH
+	p.z_index = 10
 	parent.add_child(p)
 	var tw := p.create_tween()
 	tw.tween_interval(2.5)
@@ -114,7 +121,44 @@ static func character(id: String) -> Dictionary:
 	return out
 
 
+## Godot's built-in ui_accept / ui_cancel have no gamepad buttons; add A / B (and Start) at runtime
+## so every screen is controller-navigable. Part A may also add them to project.godot in T0.1;
+## this is then a no-op.
+static func ensure_pad_actions() -> void:
+	for pair: Array in [["ui_accept", JOY_BUTTON_A], ["ui_accept", JOY_BUTTON_START], ["ui_cancel", JOY_BUTTON_B]]:
+		var action: StringName = pair[0]
+		var btn: JoyButton = pair[1]
+		var have := false
+		for ev: InputEvent in InputMap.action_get_events(action):
+			if ev is InputEventJoypadButton and (ev as InputEventJoypadButton).button_index == btn:
+				have = true
+		if not have:
+			var e := InputEventJoypadButton.new()
+			e.button_index = btn
+			e.device = -1
+			InputMap.action_add_event(action, e)
+
+
+## Call first in every screen's _ready: theme, gamepad actions, and resolution-independent layout
+## (screens are authored for 1920x1080 and scaled to the window; the previous window scaling is
+## restored when the screen leaves, so the session/HUD keep whatever project.godot says).
+static func setup_screen(c: Control) -> void:
+	c.theme = theme()
+	var w: Window = c.get_window()
+	var prev_mode: Window.ContentScaleMode = w.content_scale_mode
+	var prev_aspect: Window.ContentScaleAspect = w.content_scale_aspect
+	var prev_size: Vector2i = w.content_scale_size
+	w.content_scale_size = Vector2i(1920, 1080)
+	w.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+	w.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
+	c.tree_exiting.connect(func() -> void:
+		w.content_scale_mode = prev_mode
+		w.content_scale_aspect = prev_aspect
+		w.content_scale_size = prev_size)
+
+
 static func theme() -> Theme:
+	ensure_pad_actions()
 	if _theme != null:
 		return _theme
 	var t := Theme.new()
@@ -126,7 +170,9 @@ static func theme() -> Theme:
 
 	var normal := _box(Color(0.07, 0.09, 0.2, 0.85), Color(1, 1, 1, 0.12), 2)
 	var hover := _box(Color(0.12, 0.15, 0.32, 0.95), GOLD * Color(1, 1, 1, 0.6), 2)
-	var focus := _box(Color(0.0, 0.0, 0.0, 0.0), GOLD, 4)
+	var focus := _box(Color(0.78, 0.08, 0.14, 0.6), GOLD, 4)
+	focus.shadow_color = Color(1.0, 0.75, 0.2, 0.35)
+	focus.shadow_size = 14
 	focus.expand_margin_left = 4; focus.expand_margin_right = 4
 	focus.expand_margin_top = 4; focus.expand_margin_bottom = 4
 	var pressed := _box(Color(0.55, 0.07, 0.12, 0.95), GOLD, 2)
@@ -142,15 +188,18 @@ static func theme() -> Theme:
 		t.set_color("font_hover_color", type, Color.WHITE)
 		t.set_color("font_focus_color", type, Color.WHITE)
 		t.set_color("font_pressed_color", type, Color.WHITE)
-		t.set_color("font_disabled_color", type, Color(1, 1, 1, 0.3))
+		t.set_color("font_disabled_color", type, Color(1, 1, 1, 0.38))
 		t.set_font_size("font_size", type, 26)
 
 	var field := _box(Color(0.02, 0.03, 0.08, 0.9), Color(1, 1, 1, 0.2), 2)
 	t.set_stylebox("normal", "LineEdit", field)
-	t.set_stylebox("focus", "LineEdit", focus)
+	var field_focus := _box(Color(0, 0, 0, 0), GOLD, 4)
+	field_focus.expand_margin_left = 4; field_focus.expand_margin_right = 4
+	field_focus.expand_margin_top = 4; field_focus.expand_margin_bottom = 4
+	t.set_stylebox("focus", "LineEdit", field_focus)
 	t.set_font_size("font_size", "LineEdit", 24)
 
-	t.set_stylebox("panel", "PanelContainer", _box(Color(0.03, 0.04, 0.12, 0.78), Color(1, 1, 1, 0.1), 2, 18, 28))
+	t.set_stylebox("panel", "PanelContainer", _box(Color(0.03, 0.04, 0.12, 0.86), Color(1, 1, 1, 0.14), 2, 18, 28))
 	t.set_color("font_color", "Label", Color(0.92, 0.94, 1.0))
 	t.set_color("font_outline_color", "Label", Color(0, 0, 0, 0.6))
 	t.set_constant("outline_size", "Label", 4)
@@ -244,13 +293,15 @@ static func column(parent: Control, width := 640.0) -> VBoxContainer:
 	return v
 
 
-## Small "A  Select   B  Back" style hint bar along the bottom.
-static func hint_bar(parent: Control, text: String) -> Label:
-	var l := label(text, 18, Color(1, 1, 1, 0.55))
-	l.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	l.offset_top = -48
-	l.offset_bottom = -16
-	l.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	parent.add_child(l)
-	return l
+## Small "A  Select   B  Back" style hint bar along the bottom, on a dark pill for contrast.
+static func hint_bar(parent: Control, text: String) -> Control:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", _box(Color(0.0, 0.0, 0.05, 0.7), Color(1, 1, 1, 0.1), 1, 20, 10))
+	p.add_child(label(text, 18, Color(1, 1, 1, 0.85)))
+	p.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	p.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	p.offset_bottom = -14
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(p)
+	return p

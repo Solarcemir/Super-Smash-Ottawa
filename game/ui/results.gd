@@ -6,10 +6,10 @@ var _net: Node
 
 
 func _ready() -> void:
-	theme = UiKit.theme()
+	UiKit.setup_screen(self)
 	_net = UiKit.net()
 	UiKit.add_backdrop(self)
-	var v := UiKit.column(self, 860)
+	var v := UiKit.column(self, 1000)
 
 	var scores: Array = UiKit.last_results.get("scores", [])
 	if scores.is_empty():
@@ -21,9 +21,16 @@ func _ready() -> void:
 
 	var winner: Dictionary = scores[0]
 	var wi: Dictionary = UiKit.character(str(winner.get("character_id", "")))
+	var card := CharacterCard.new()
+	card.show_character(str(winner.get("character_id", "")))
+	card.focus_mode = Control.FOCUS_NONE
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.custom_minimum_size = Vector2(220, 245)
+	card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(card)
 	var t := UiKit.title("%s WINS!" % str(winner.get("name", "?")).to_upper(), 84)
 	v.add_child(t)
-	var sub := UiKit.label("as %s" % wi.get("name", "?"), 28, wi.get("c1", UiKit.ICE).lightened(0.3))
+	var sub := UiKit.label("as %s" % wi.get("name", "?"), 28, _bright(wi.get("c1", UiKit.ICE)))
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(sub)
 
@@ -33,7 +40,7 @@ func _ready() -> void:
 	var head := HBoxContainer.new()
 	for h: String in ["#", "Player", "Fighter", "KOs", "Falls"]:
 		var l := UiKit.label(h, 18, Color(1, 1, 1, 0.5))
-		l.custom_minimum_size.x = 60 if h in ["#", "KOs", "Falls"] else 260
+		l.custom_minimum_size.x = 90 if h in ["#", "KOs", "Falls"] else (240 if h == "Player" else 340)
 		head.add_child(l)
 	list.add_child(head)
 	var place := 1
@@ -41,9 +48,9 @@ func _ready() -> void:
 		var info: Dictionary = UiKit.character(str(s.get("character_id", "")))
 		var row := HBoxContainer.new()
 		var medal: Color = [UiKit.GOLD, Color(0.8, 0.85, 0.9), Color(0.85, 0.55, 0.3)][place - 1] if place <= 3 else Color.WHITE
-		for cell: Array in [[str(place), 60, medal], [str(s.get("name", "?")), 260, Color.WHITE],
-				[str(info.get("name", "?")), 260, info.get("c1", Color.WHITE).lightened(0.35)],
-				[str(s.get("kos", 0)), 60, Color.WHITE], [str(s.get("falls", 0)), 60, Color(1, 1, 1, 0.7)]]:
+		for cell: Array in [[str(place), 90, medal], [str(s.get("name", "?")), 240, Color.WHITE],
+				[str(info.get("name", "?")), 340, _bright(info.get("c1", Color.WHITE))],
+				[str(s.get("kos", 0)), 90, Color.WHITE], [str(s.get("falls", 0)), 90, Color(1, 1, 1, 0.7)]]:
 			var l := UiKit.label(cell[0], 26, cell[2])
 			l.custom_minimum_size.x = cell[1]
 			row.add_child(l)
@@ -61,6 +68,14 @@ func _ready() -> void:
 	UiKit.hint_bar(self, "A / Enter  select")
 	UiKit.fade_in(self)
 	again.grab_focus.call_deferred()
+
+
+## Fighter colour made light enough to read on the dark panel.
+static func _bright(c: Color) -> Color:
+	var out := c.lightened(0.35)
+	if out.get_luminance() < 0.55:
+		out = out.lightened(0.55 - out.get_luminance())
+	return out
 
 
 func _rematch() -> void:
