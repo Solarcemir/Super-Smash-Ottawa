@@ -38,6 +38,9 @@ or changes an asset. Categories: **Original (jam)** / **Pre-jam (team)** / **Thi
 | Christmas dressing + snow: `game/world/christmas/*` (procedural lights, wreaths, garlands, big tree, star; deco/tree_snow shaders), snow code in `game/world/city/*.gdshader*`, `snowy_day` / `christmas_eve` looks and falling-snow particles in `game/looks/look_controller.gd` | Original (code, procedural meshes, no external files) | Written with Claude (AI-generated code), T2.4 |
 | UI screens (`game/ui/`: boot warning, main menu, lobby, character select, results, character cards, UiKit theme), menu backdrop shader (`ui/backdrop.gdshader`), Net stub + UI flow test (`ui/dev/`) | Original (jam) + AI-generated code | Written with Claude (Anthropic); procedural visuals only, no external textures or fonts (system font) |
 | HUD (`game/ui/hud.*`, `game/ui/widgets/hud_*`, `hud_slot.gdshader`, `game/ui/dev/hud_demo.*`) | Original (jam) + AI-generated code | Written with Claude (Anthropic); no external assets, procedural shapes/shaders only |
+| Shared VFX: hit spark, explosion, shockwave, beam, projectile trail, aura, impact decals, snow burst, camera shake, hitstop, VFX showcase (`game/vfx/` scripts + scenes) | Original (jam) + AI-generated code | written with Claude (Anthropic) |
+| VFX shaders (`game/vfx/shaders/*.gdshader*`: additive/cel particle sprites, shockwave distortion ring, beam, trail, aura) | Original (jam) + AI-generated code | written with Claude (Anthropic) |
+| VFX textures (decal scorch/snow images, noise) | Original (jam), procedural | generated at runtime by `game/vfx/impact_decal.gd` and shader noise; no texture files, no third-party textures |
 
 Characters based on public figures are satirical caricatures; characters owned by others (if kept) are
 fan parodies and declared here with their owners.
