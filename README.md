@@ -1,118 +1,123 @@
-# Super Smash Santa (built on Riven)
+# Super Smash Santa
 
-**Now building (Christmas game jam):** a multiplayer Christmas brawler in Ottawa. Players pick a fighter
-(Santa, the Grinch, Tung Tung Tung Sahur, Rudolph, Frosty, Spider-Man, John Cena, Donald Trump,
-Kim Jong-un, Jensen Huang; Mark Carney guards Parliament as an NPC), host or join over LAN / join code,
-super-jump across rooftops and fight players and NPC brawlers with 3 abilities each (basic, power,
-ultimate) and very vibrant VFX.
+A multiplayer Christmas brawler in snowy Ottawa, made for a Christmas game jam (built on our pre-jam
+"Riven" engine work). Pick one of 11 fighters, host or join over LAN / join code, super-jump across
+rooftops and fight other players and NPC brawlers with 3 abilities each. Mark Carney guards Parliament.
 
 | Doc | What |
 |---|---|
-| [docs/TASKS.md](docs/TASKS.md) | task list split between the two of us, milestones, decisions to make |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | folder structure, code contracts, controls, multiplayer model — **everyone follows it** |
-| [docs/ROSTER.md](docs/ROSTER.md) | every character's 3 abilities, colours, VFX notes |
-| [docs/ASSETS_DECLARATION.md](docs/ASSETS_DECLARATION.md) | jam requirement: declare every asset, pre-jam work and AI use |
+| [docs/TASKS.md](docs/TASKS.md) | who does what, what is done, what is open |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | folders, code contracts, multiplayer model, ability toolkit |
+| [docs/ROSTER.md](docs/ROSTER.md) | every character's abilities |
+| [docs/ASSETS_DECLARATION.md](docs/ASSETS_DECLARATION.md) | jam requirement: every asset, pre-jam work and AI use |
+| [CLAUDE.md](CLAUDE.md) | short rules for AI assistants working on the repo |
 
-Nothing of the brawler is implemented yet; the base below (Riven) is what exists today.
-
-## The base: Riven (what exists today)
-A small, photoreal 3D world seen through **real camera devices**: an analog FPV drone (VTX), a bodycam
-and a dashcam, plus a clean cinematic camera. Two levels: a golden-hour **forest**, and **Ottawa**
-(downtown + Parliament Hill + uOttawa) built from OpenStreetMap, with walkable/drivable physics.
-
-Built with **Godot 4.7.2** (Forward+, Jolt physics). Target machine: RTX 4070 Laptop (8 GB VRAM, 16 GB RAM);
-auto quality keeps 60+ fps.
-
-| Forest (bodycam) | Ottawa looks (golden, blue hour, night rain) | Ottawa landmarks |
-|---|---|---|
-| ![forest](docs/media/forest_bodycam.jpg) | ![looks](docs/media/ottawa_looks.jpg) | ![landmarks](docs/media/ottawa_landmarks.jpg) |
-
-## Quick start (fresh clone)
-Requirements: a Vulkan GPU, Python 3.8+, ~2.5 GB free disk (repo ~0.9 GB + Godot import cache ~0.4 GB +
-engine). On Windows, Git Bash is used for `tools/godot.sh`.
+## Quick start (fresh clone or after `git pull`)
+Requirements: a Vulkan GPU (tested on an RTX 4070 Laptop), Python 3.8+, ~3 GB free disk.
+On Windows, use Git Bash for the `bash` commands.
 
 ```bash
 git clone https://github.com/Solarcemir/Super-Smash-Santa.git && cd Super-Smash-Santa
-python tools/setup.py          # downloads Godot 4.7.2 (portable) into tools/godot + first import (a few min)
+python tools/setup.py          # first time only: portable Godot 4.7.2 into tools/godot + first import
 ```
-Play:
-- Windows: double-click `Jugar_Ottawa.bat` (Ottawa, walker) or `Jugar_Bosque.bat` (forest, drone).
-- Any OS: `bash tools/godot.sh run -- --level=city --city=ottawa --rig=walker`
-- Open the editor: `tools/godot/Godot_v4.7.2-stable_win64.exe --path game -e` (Linux/macOS: the binary in `tools/godot/`).
+After a `git pull`, the next run re-imports changed assets automatically (first launch can take a minute).
 
-Build an executable (optional): `python tools/setup.py --templates`, then
-`bash tools/godot.sh raw --headless --export-release "Windows Desktop" ../build/Riven.exe`
-(launchers in `build/*.bat`). Builds are not committed.
+**Play**
+- Windows: double-click **`Play.bat`** (full game: warning screen → menu → lobby → character select → fight → results)
+  or **`Play_Quick.bat`** (straight into a fight as Santa, with NPCs).
+- Any OS: `bash tools/godot.sh run` (full game) or `bash tools/godot.sh run -- --session --character=santa`.
+- Editor: `tools/godot/Godot_v4.7.2-stable_win64.exe --path game -e`.
+
+**Multiplayer**: one player picks *Host* in the menu and shares the join code shown in the lobby; the others
+pick *Join* and type it (LAN works directly; over the internet the host needs UPnP or UDP port 7777 open,
+or everyone on a VPN like Tailscale). Two copies on one PC, without the menus:
+```bash
+tools/godot/Godot_v4.7.2-stable_win64_console.exe --path game -- --host --no-upnp --character=santa
+tools/godot/Godot_v4.7.2-stable_win64_console.exe --path game -- --join=127.0.0.1 --no-upnp --character=kim
+```
 
 ## Controls
-| Key | Drone | Walker (bodycam) | Car (dashcam) |
-|---|---|---|---|
-| Click / Mouse | capture mouse / yaw | capture mouse / look | capture mouse / camera |
-| W A S D | fly (tilts to accelerate) | walk | throttle, brake, steer |
-| Space | climb | jump | handbrake |
-| Shift | descend | sprint | — |
-| E | — | interact | — |
-| R | respawn after a crash | respawn | flip upright |
-| P | autopilot on the bench path | autopilot | autopilot |
-| Tab | switch rig: drone -> walker -> car (spawns where you are) | | |
-| V | toggle the clean cinematic camera | | |
-| L | cycle look: golden / blue hour / noon / overcast wet / night rain | | |
-| Esc | free mouse, press again to quit | | |
+| Key | Action |
+|---|---|
+| W A S D + mouse | move (camera-relative), orbit the camera; wheel = zoom |
+| Space | super jump (rooftop to rooftop); again in the air = air jump; hold while falling = glide |
+| Shift | dash (invulnerable for a moment) |
+| Left mouse | basic attack / combo |
+| Q or right mouse | power ability (cooldown) |
+| R | ultimate (long cooldown) |
+| V | first / third person |
+| Tab (hold) | scoreboard |
+| L | cycle the look (golden snow, snowy day, Christmas eve, night...) |
+| Esc | free the mouse / menu |
+
+Damage raises your percent; the higher it is, the further hits launch you (Smash-style). You are KO'd at
+0 HP or when launched out of the map; you respawn after 3 s on the start ring or a famous rooftop.
+Matches last 5 minutes; most KOs wins.
+
+## The roster
+| Fighter | Basic / Power / Ultimate |
+|---|---|
+| Santa | Ho-Ho-Hook / Present Grenade / Naughty-List Lasers |
+| Grinch | Grabby Claws / Stole Your Christmas / Heart Grew Three Sizes |
+| Tung Tung Tung Sahur | Tung / Home Run / Wake-Up Call |
+| Rudolph | Antler Jab / Nose Beam / Lead the Sleigh |
+| Frosty | Snowball Volley / Carrot Missile / Hard Freeze |
+| Spider-Elf | Web Jab / Web Yank / Christmas Lights Web |
+| John Cena | Five Knuckle Shuffle / You Can't See Me / Attitude Adjustment |
+| Donald Trump | Tremendous Slap / Build the Wall / Tariff Storm |
+| Kim Jong-un | Supreme Clap / Rocket Man / Grand Toy Parade |
+| Mark Carney (NPC at Parliament) | Elbows Up / Rate Cut / Counter-Tariffs |
+| Jensen Huang | Leather Jacket Whip / The More You Buy / RTX ON |
+
+Characters based on real public figures are stylised satirical caricatures (jam rule).
 
 ## Command-line arguments (after `--`)
-| Arg | Values |
+| Arg | What |
 |---|---|
-| `--level=` | `forest` (default), `city` |
-| `--city=` | `ottawa` (default for city), `miami` (old test data, not maintained) |
-| `--rig=` | `drone` (default), `walker`, `car` |
-| `--look=` | `golden`, `blue_hour`, `noon`, `overcast_wet`, `night_rain` (city) |
-| `--profile=` | force a camera: `vtx_analog`, `vtx_lofi`, `bodycam`, `dashcam`, `cinematic`, `clean` |
-| `--quality=` | `low`, `high`, `ultra` (default: auto — ultra with dynamic resolution on RTX-class GPUs, steps down to high if a level is too heavy) |
-| tools | `--shot=`, `--shot-raw=`, `--cam=bench:0.4 / spawn / at:x,y,z,yaw`, `--bench=15 --out=`, `--edge-test=8` (see `game/tools/cli.gd`) |
+| `--session` | skip the menus, go straight to a fight |
+| `--character=<id>` | santa, grinch, tungtung, rudolph, frosty, spiderman, cena, trump, kim, carney, jensen, dummy |
+| `--host` / `--join=<ip or code>` / `--no-upnp` | multiplayer without the menus |
+| `--npcs=<n>` / `--no-carney` | NPC brawlers (default 4; they stay around the players) / no Carney |
+| `--match-time=<s>` | match length (default 300; 0 = endless) |
+| `--dummy=<id>` | a training target in front of you |
+| `--look=` | golden_snow (default), snowy_day, christmas_eve, golden, blue_hour, noon, overcast_wet, night_rain |
+| `--quality=` | low, high, ultra (default auto) |
+| `--char-style=anime` / `--no-forestry` | old toon-shaded fighters / no park trees and grass |
+| tools | `--shot=`, `--cam=at:x,y,z,yaw`, `--bench=15 --out=`, `--wait=` (see `game/tools/cli.gd`) |
+
+## Build the .exe
+```bash
+python tools/setup.py --templates        # once: export templates
+bash tools/godot.sh raw --headless --export-release "Windows Desktop" ../build/SuperSmashSanta.exe
+```
+`build/` is not committed (the exe is ~600 MB with everything embedded).
 
 ## How it is built
 ```
-game/                     Godot project (res://)
-  core/                   main.gd (wiring, rig switching, map walls, fall rescue, quality), drone rig, quality presets
-  signal/                 camera feed: 3D SubViewport -> analog_vtx.gdshader (lens, sensor, flare, grade, composite,
-                          transmission) + OSD (fpv / bodycam / dashcam styles) + profiles/*.tres
-  world/                  forest: terrain_gen, trail, scatter (chunked MultiMesh), grass shader, species, horizon
-  world/city/             OSM city builder: buildings (photo facades, interior-mapped windows), roads, curbs,
-                          lamps, collisions; landmarks/ (tag-driven roofs/colours + hand-tuned Ottawa landmarks)
-  looks/                  look_controller.gd (presets, global shader uniforms wetness/rain/night), night sky, lamp pools
-  physics/                layers, walker, raycast car, props, breakable street furniture, automated tests
-  cities/<name>/          city.json (+ heightmap .bin), landmarks.json, ATTRIBUTION.md, optional brands/*.png
-  assets/                 Poly Haven + ambientCG CC0 assets, catalog.json, CREDITS.md
-  tools/cli.gd            autoload for screenshots / benchmarks / tests (active only with tool args)
-factory/                  offline asset pipeline (Poly Haven fetch, Blender tree LODs, OSM city fetch, facades)
-tools/                    godot.sh (serialized Godot runner), setup.py, contact_sheet.py
-docs/                     AGENTS.md (contracts: layers, rigs, levels), MULTIPLAYER.md (plan), status/ (build log)
+game/
+  modes/          launcher, session (the fight: spawning, KOs, scores, match clock, NPC spawner)
+  net/            Net autoload: ENet host/join, join codes, UPnP
+  fighters/core/  Fighter, abilities toolkit (Fx, Projectile, Hitbox), camera, animation, materials, tests
+  fighters/roster/<id>/   model.glb + portrait + character.tres + <id>_fx.gd (3 abilities)
+  npc/            NpcBrain: drives NPC fighters through the same input as players
+  ui/ vfx/ audio/ HUD, menus, shared VFX, sounds + music (all procedural / original)
+  world/city/     Ottawa built from OpenStreetMap at load; world/christmas/ snow, lights, park forest
+  looks/          time-of-day presets; signal/ camera feed (upscaling, grade)
+factory/characters/  charkit: Blender scripts that build every fighter model (see its README)
+tools/            godot.sh (serialized runner), setup.py, contact_sheet.py
 ```
-Key ideas:
-- Every rig is seen through the device it would carry (drone=VTX, walker=bodycam, car=dashcam); V = cinematic.
-- The 3D renders in a SubViewport (FSR2 upscaling, dynamic resolution on ultra); the feed shader adds the
-  camera's optics and colour science. Realism comes from light + camera, not polygon counts.
-- Cities are generated at load from `city.json` with fixed seeds, so every machine builds the same city.
-- Map edges have invisible walls (physics layer 9) and a fall rescue; see `core/main.gd`.
+The old Riven sandbox (drone / walker / car, forest level) still runs:
+`bash tools/godot.sh run -- --level=forest --rig=walker` (`Jugar_*.bat`).
 
-## Tests
+## Tests (must stay green)
 ```bash
-bash tools/godot.sh run res://physics/test/physics_playground.tscn --resolution 960x540 -- --timeout=180
-bash tools/godot.sh run res://physics/test/city_tests.tscn --resolution 960x540 -- --city=ottawa
-bash tools/godot.sh run --resolution 960x540 -- --level=city --city=ottawa --rig=walker --edge-test=8
-bash tools/godot.sh run --resolution 1920x1080 -- --level=city --city=ottawa --bench=15 --out=../shots/bench.json
+bash tools/godot.sh run res://fighters/core/test/core_tests.tscn --resolution 960x540     # 8 movement/combat checks
+bash tools/godot.sh run res://fighters/core/test/roster_tests.tscn --resolution 960x540   # 48: every ability lands
+bash tools/godot.sh run --resolution 1920x1080 -- --session --npcs=4 --bench=12 --out=../shots/b.json
 ```
-Results go to `shots/` (git-ignored).
 
 ## Data, assets and licences
-- 3D assets and textures: Poly Haven and ambientCG, **CC0** (`game/assets/CREDITS.md`, `game/cities/CREDITS.md`).
+- 3D assets and textures: Poly Haven and ambientCG, **CC0**; animations: Quaternius UAL, **CC0**.
 - City data: © OpenStreetMap contributors, **ODbL** (credit shown in game); terrain: AWS Terrain Tiles.
-  `city.json` files are derived from OSM and stay under ODbL.
-- Brand names on Ottawa buildings are text only; no logo artwork is included. Optional local logos go in
-  `game/cities/ottawa/brands/<slug>.png` (see `game/cities/README.md`) — don't commit trademarked logos.
-- Re-fetch a city: `python -I factory/city/fetch_city.py --name ottawa --center 45.4235,-75.6937 --size 2000`.
-
-## Status and next steps
-- Working: forest + Ottawa, 3 rigs, 6 camera profiles, 5 looks, physics with tests, breakable street furniture.
-- Known issues: some golden-hour views are backlit so facades look darker than reality; small Shopify sign.
-- Next: game UI (in progress by the team), then multiplayer — read `docs/MULTIPLAYER.md` first.
+- Music: public-domain melodies (Jingle Bells, Silent Night) arranged and synthesized by our scripts.
+- Everything else is ours; code written with Claude (Anthropic) is declared in docs/ASSETS_DECLARATION.md.
