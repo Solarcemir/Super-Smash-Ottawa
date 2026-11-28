@@ -152,6 +152,40 @@ class Kit:
                 v.co = pivot + (v.co - pivot) * s
         self._head_scale = factor
 
+    def fatten(self, torso: float = 1.7, limbs: float = 1.35, belly: float = 0.9, neck: float = 1.3, jowls: float = 1.0):
+        """Very fat body (call before paint/shell; shells copy the body): torso pushed out horizontally from the
+        spine with an extra belly bulge in front, arms/legs/neck thickened around their own bones."""
+        body = self.body
+        groups = {g.index: g.name for g in body.vertex_groups}
+        mw = body.matrix_world
+        inv = mw.inverted()
+        spine = self.bone_head("DEF-spine.001")
+        cx, cy, bz = spine.x, spine.y, spine.z
+        for v in body.data.vertices:
+            best, bw = "", -1.0
+            for g in v.groups:
+                if g.weight > bw:
+                    best, bw = groups.get(g.group, ""), g.weight
+            region = _region(best)
+            co = mw @ v.co
+            if region in ("torso", "chest", "hips"):
+                k = torso if region != "chest" else 1.0 + (torso - 1.0) * 0.7
+                off = Vector((co.x - cx, co.y - cy, 0.0))
+                front = max(0.0, off.normalized().dot(self.forward)) if off.length > 1e-4 else 0.0
+                bulge = belly * front * math.exp(-((co.z - (bz + 0.03)) / 0.22) ** 2)
+                co = Vector((cx + off.x * (k + bulge * 0.4), cy + off.y * (k + bulge), co.z))
+            elif region == "head" and jowls > 1.0 and co.z < self.face_z(1.1):  # chubby cheeks and chin
+                hc = self.bone_head("DEF-head")
+                k = 1.0 + (jowls - 1.0) * min(1.0, (self.face_z(1.1) - co.z) / 0.08)
+                co = Vector((hc.x + (co.x - hc.x) * k, hc.y + (co.y - hc.y) * k, co.z))
+            elif region in ("upper_arm", "forearm", "thigh", "shin", "neck") and best in self.rig.data.bones:
+                a, b = self.bone_head(best), self.bone_tail(best)
+                ab = b - a
+                t = max(0.0, min(1.0, (co - a).dot(ab) / max(ab.length_squared, 1e-6)))
+                axis = a + ab * t
+                co = axis + (co - axis) * (neck if region == "neck" else limbs)
+            v.co = inv @ co
+
     def hide_body(self):
         """Non-human characters: drop the mannequin, build everything from parts."""
         bpy.data.objects.remove(self.body)

@@ -12,6 +12,7 @@ PINK = (1.0, 0.55, 0.55)
 
 def build(kit):
     kit.scale_head(1.22)
+    kit.fatten(torso=1.75, limbs=1.4, belly=1.0, jowls=1.3)  # VERY round Santa
     kit.paint_body({"head": SKIN, "neck": SKIN, "chest": RED, "torso": RED, "hips": RED, "upper_arm": RED,
                     "forearm": RED, "hand": WHITE, "thigh": RED, "shin": BLACK, "foot": BLACK})
     f, r = kit.forward, kit.right
@@ -20,16 +21,16 @@ def build(kit):
     kit.shell(["chest", "torso", "hips", "upper_arm", "forearm"], RED, offset=0.025, name="coat")
     # Round belly, belt with a gold buckle, fur hem and a fur strip down the front.
     mid = kit.bone_head("DEF-spine.001")
-    belly = mid + f * 0.07 + Vector((0, 0, 0.04))
-    kit.add_part(kit.prim("sphere", belly, (0.25, 0.23, 0.27), name="belly"), "DEF-spine.001", suit)
+    belly = mid + f * 0.14 + Vector((0, 0, 0.02))
+    kit.add_part(kit.prim("sphere", belly, (0.4, 0.38, 0.4), name="belly"), "DEF-spine.001", suit)
     belt_c = belly + Vector((0, 0, -0.1))
-    kit.add_part(kit.prim("torus", belt_c, (0.215, 0.205, 0.22), name="belt"), "DEF-spine.001", kit.mat("santa_belt", BLACK, roughness=0.3))
-    kit.add_part(kit.prim("cube", belt_c + f * 0.255, (0.07, 0.015, 0.055), name="buckle"), "DEF-spine.001",
+    kit.add_part(kit.prim("torus", belt_c, (0.345, 0.33, 0.3), name="belt"), "DEF-spine.001", kit.mat("santa_belt", BLACK, roughness=0.3))
+    kit.add_part(kit.prim("cube", belt_c + f * 0.42, (0.07, 0.015, 0.055), name="buckle"), "DEF-spine.001",
                  kit.mat("glow_santa_gold", GOLD, emission=0.4))
     hips = kit.bone_head("DEF-hips")
-    kit.add_part(kit.prim("torus", hips + Vector((0, 0, -0.1)), (0.19, 0.17, 0.24), name="hem"), "DEF-hips", fur)
+    kit.add_part(kit.prim("torus", hips + Vector((0, 0, -0.1)), (0.3, 0.27, 0.3), name="hem"), "DEF-hips", fur)
     chest = kit.bone_head("DEF-spine.003")
-    kit.add_part(kit.limb(chest + f * 0.15 + Vector((0, 0, 0.1)), belly + f * 0.22 + Vector((0, 0, 0.02)), 0.03, name="strip"),
+    kit.add_part(kit.limb(chest + f * 0.15 + Vector((0, 0, 0.1)), belly + f * 0.38 + Vector((0, 0, 0.06)), 0.035, name="strip"),
                  "DEF-spine.003", fur)
     for side in ("L", "R"):  # cuffs and boot tops
         kit.add_part(kit.prim("torus", kit.bone_head(f"DEF-hand.{side}"), (0.06, 0.06, 0.2), rot=(0, 1.57, 0), name="cuff"),
