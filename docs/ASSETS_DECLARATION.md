@@ -32,7 +32,9 @@ or changes an asset. Categories: **Original (jam)** / **Pre-jam (team)** / **Thi
 ## Jam-period assets (add rows as you go)
 | Item | Category | Source / licence / tool |
 |---|---|---|
-| | | |
+| Shared VFX: hit spark, explosion, shockwave, beam, projectile trail, aura, impact decals, snow burst, camera shake, hitstop, VFX showcase (`game/vfx/` scripts + scenes) | Original (jam) + AI-generated code | written with Claude (Anthropic) |
+| VFX shaders (`game/vfx/shaders/*.gdshader*`: additive/cel particle sprites, shockwave distortion ring, beam, trail, aura) | Original (jam) + AI-generated code | written with Claude (Anthropic) |
+| VFX textures (decal scorch/snow images, noise) | Original (jam), procedural | generated at runtime by `game/vfx/impact_decal.gd` and shader noise; no texture files, no third-party textures |
 
 Characters based on public figures are satirical caricatures; characters owned by others (if kept) are
 fan parodies and declared here with their owners.
