@@ -1,14 +1,28 @@
-# CLAUDE.md — context for AI assistants working on Riven
+# CLAUDE.md — context for AI assistants working on Super Smash Santa (built on Riven)
 
-Read `README.md` first (what the game is, controls, layout). This file is the short list of rules and
-facts that save you from re-discovering the project.
+Read `README.md` first. This file is the short list of rules and facts that save you from
+re-discovering the project.
 
-## What this is
-Godot **4.7.2** (Forward+, Jolt) game: a photoreal small world seen through camera devices (FPV drone VTX,
-bodycam, dashcam, cinematic). Levels: `forest` and `city` (Ottawa from OpenStreetMap). Team focus:
-**Ottawa + forest only** (Miami data is an old test; don't spend effort on other cities). The team is
-building the **UI** now; **multiplayer** comes later (`docs/MULTIPLAYER.md`) — don't implement it unasked,
-but don't make it harder (keep rigs input-driven via `set_virtual_input`, keep world generation deterministic).
+## Current goal: Christmas game jam — "Super Smash Santa"
+A multiplayer (LAN / join code) Christmas brawler in Ottawa: character select, 11 fighters with 3
+abilities each (basic / power / ultimate, cooldowns), super jumps across rooftops, NPC brawlers that
+fight each other, Mark Carney NPC at Parliament, vibrant VFX, third-person action camera.
+**Before writing code, read in this order:** `docs/TASKS.md` (find your task and its owned folders),
+`docs/ARCHITECTURE.md` (contracts you must implement exactly, folder structure, controls, netcode
+model), `docs/ROSTER.md` (character designs). Two people work in parallel, each with Claude:
+- Stay inside the folders your task owns; shared files (`project.godot`, autoloads, ARCHITECTURE) only
+  via the task that owns them. Branch `<name>/<task-id>-...`, small PRs into `main`.
+- **Jam rules:** every asset and AI-generated item must be declared in `docs/ASSETS_DECLARATION.md`
+  in the same PR (code written with Claude counts as AI-generated). Only CC0/own/declared sources.
+  Public figures = stylised satirical caricatures, no gore; keep the flashing-lights/violence warning.
+- Fighters are driven only through `set_virtual_input(dict)` (players, NPC AI and tests alike);
+  host applies damage; each peer owns its own fighter's movement (see ARCHITECTURE "Multiplayer model").
+
+## What exists today (the Riven base)
+Godot **4.7.2** (Forward+, Jolt): a photoreal small world seen through camera devices (FPV drone VTX,
+bodycam, dashcam, cinematic). Levels: `forest` and `city` (Ottawa from OpenStreetMap). The jam game uses
+**Ottawa only**; the forest and the old drone/walker/car sandbox (`res://core/main.tscn`) stay as they are.
+Miami data is an old test; don't spend effort on other cities.
 
 ## Setup and running
 - First time: `python tools/setup.py` (portable Godot into `tools/godot/`, first import).

@@ -1,3 +1,5 @@
+> For the jam game, the binding multiplayer plan is in `docs/ARCHITECTURE.md` ("Multiplayer model"). This file is background.
+
 # Multiplayer — design notes (NOT implemented yet)
 
 Status: planned. The team is building the UI first. Nothing in the code is networked today.

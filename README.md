@@ -1,5 +1,21 @@
-# Riven
+# Super Smash Santa (built on Riven)
 
+**Now building (Christmas game jam):** a multiplayer Christmas brawler in Ottawa. Players pick a fighter
+(Santa, the Grinch, Tung Tung Tung Sahur, Rudolph, Frosty, Spider-Man, John Cena, Donald Trump,
+Kim Jong-un, Jensen Huang; Mark Carney guards Parliament as an NPC), host or join over LAN / join code,
+super-jump across rooftops and fight players and NPC brawlers with 3 abilities each (basic, power,
+ultimate) and very vibrant VFX.
+
+| Doc | What |
+|---|---|
+| [docs/TASKS.md](docs/TASKS.md) | task list split between the two of us, milestones, decisions to make |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | folder structure, code contracts, controls, multiplayer model — **everyone follows it** |
+| [docs/ROSTER.md](docs/ROSTER.md) | every character's 3 abilities, colours, VFX notes |
+| [docs/ASSETS_DECLARATION.md](docs/ASSETS_DECLARATION.md) | jam requirement: declare every asset, pre-jam work and AI use |
+
+Nothing of the brawler is implemented yet; the base below (Riven) is what exists today.
+
+## The base: Riven (what exists today)
 A small, photoreal 3D world seen through **real camera devices**: an analog FPV drone (VTX), a bodycam
 and a dashcam, plus a clean cinematic camera. Two levels: a golden-hour **forest**, and **Ottawa**
 (downtown + Parliament Hill + uOttawa) built from OpenStreetMap, with walkable/drivable physics.

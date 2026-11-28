@@ -1,0 +1,162 @@
+# Super Smash Santa — architecture and shared contracts
+
+**Everyone (and every Claude) follows this file.** If you need to change a contract, change this file in
+the same PR and say so in the PR description.
+
+Game: Christmas-themed multiplayer brawler in **Ottawa** (the existing OSM city). Pick a fighter on a
+character-select screen, host or join over LAN / join code, roam the city with huge jumps, fight other
+players and NPC fighters with 3 abilities each (basic, power, ultimate) and very vibrant VFX.
+Third-person action camera (scroll zoom, first-person toggle), inspired by action-MMO combat feel.
+Engine: Godot 4.7.2, Forward+, Jolt, 60 Hz physics with interpolation (unchanged).
+
+## Folder structure (new code goes here — one owner per folder, see docs/TASKS.md)
+```
+game/
+  core/                  existing: main.tscn (old sandbox: drone/walker/car), quality.gd, drone rig
+  net/                   Net autoload (host/join/players), join codes, UPnP
+  fighters/
+    core/                Fighter, CharacterDef, AbilityDef, AbilityEffect, Hitbox, HitInfo,
+                         PlayerController, ActionCamera, fighter.tscn
+    roster/<id>/         one folder per character (see docs/ROSTER.md):
+                           character.tres, model.tscn (+ .glb), portrait.png,
+                           abilities/<ability_id>.tscn + .gd, vfx/, sfx/, README.md (design notes)
+  npc/                   AIController, NPC spawner, carney/ (Parliament NPC)
+  vfx/                   shared VFX: aura, beam, explosion, shockwave, trail, hit spark, decals,
+                         camera_shake.gd, hitstop.gd, vfx shaders
+  ui/                    boot/warning screen, main menu, lobby, character select, HUD, pause, results
+  modes/                 session.tscn (gameplay root), sandbox_mode.gd (rules, spawns, KO, score)
+  world/christmas/       snow, Christmas lights, trees, decorations for the Ottawa level
+  looks/                 + christmas presets (snowy_day, christmas_eve) in look_controller
+  audio/                 music + sfx (CC0 / declared)
+  signal/ world/ physics/ cities/ assets/   existing systems (camera feed, city, physics kit, data)
+```
+Naming: files `snake_case`, classes `PascalCase` (`class_name`), character ids lowercase:
+`santa grinch tungtung rudolph frosty spiderman cena trump kim carney jensen`.
+
+## Scene flow
+`ui/boot.tscn` (flash/violence warning) → `ui/main_menu.tscn` (Host / Join / Settings / Quit) →
+`ui/lobby.tscn` (players, join code) → `ui/character_select.tscn` → `modes/session.tscn`
+(Feed + Ottawa level + fighters + NPCs + HUD) → `ui/results.tscn`.
+`project.godot` `run/main_scene` = `res://ui/boot.tscn` (set in task T0.1). The old sandbox stays runnable:
+`bash tools/godot.sh run res://core/main.tscn -- --level=city --city=ottawa`.
+
+## Core contracts (GDScript signatures — implement exactly)
+```gdscript
+class_name CharacterDef extends Resource          # fighters/core/character_def.gd
+@export var id: StringName                         # "santa"
+@export var display_name: String
+@export var portrait: Texture2D
+@export var model_scene: PackedScene               # humanoid rig, see "Models" below
+@export var aura_color: Color                      # signature VFX colour
+@export var max_hp := 1000.0
+@export var weight := 1.0                          # knockback resistance
+@export var move_speed := 7.0
+@export var jump_velocity := 22.0                  # super jump (rooftops ~20-25 m)
+@export var air_jumps := 1
+@export var abilities: Array[AbilityDef] = []      # exactly 3: [BASIC, POWER, ULTIMATE]
+
+class_name AbilityDef extends Resource            # fighters/core/ability_def.gd
+enum Slot { BASIC, POWER, ULTIMATE }
+@export var id: StringName
+@export var display_name: String
+@export var slot: Slot
+@export var icon: Texture2D
+@export var cooldown := 1.0                        # seconds
+@export var cast_time := 0.2                       # wind-up before the effect starts
+@export var damage := 50.0
+@export var knockback := 10.0
+@export var effect_scene: PackedScene              # root script extends AbilityEffect
+@export_multiline var description: String
+
+class_name AbilityEffect extends Node3D            # fighters/core/ability_effect.gd
+var caster: Fighter
+var ability: AbilityDef
+func start(p_caster: Fighter, p_ability: AbilityDef, aim_point: Vector3) -> void: pass  # override
+# Spawned on EVERY peer (visuals everywhere); only the host applies damage (see Hitbox).
+
+class_name HitInfo extends RefCounted             # fighters/core/hit_info.gd
+var attacker_peer := 0
+var ability_id: StringName
+var damage := 0.0
+var knockback := Vector3.ZERO                      # direction * strength (scaled by victim %)
+var stun := 0.0
+
+class_name Hitbox extends Area3D                  # fighters/core/hitbox.gd
+# Collision layer 7 (projectile/attack); detects fighters' hurtboxes. Only acts when
+# multiplayer.is_server(); calls Fighter.apply_hit(info) on the victim (host -> RPC to all).
+
+class_name Fighter extends CharacterBody3D        # fighters/core/fighter.gd
+signal damaged(amount: float, info: HitInfo)
+signal knocked_out(by_peer: int)
+signal ability_cast(slot: int)
+var def: CharacterDef
+var peer_id := 1                                   # owning peer (NPCs: 1 = host)
+var hp := 1000.0
+var percent := 0.0                                 # Smash-style: knockback grows with percent
+func setup(p_def: CharacterDef, p_peer: int) -> void
+func set_virtual_input(input: Dictionary) -> void  # same pattern as the old rigs, see below
+func cooldown_left(slot: int) -> float
+func apply_hit(info: HitInfo) -> void              # host-authoritative
+func get_telemetry() -> Dictionary                 # hp, percent, cooldowns, speed (HUD reads this)
+```
+**Input dictionary** (`set_virtual_input`, also used by NPC AI and tests):
+`move: Vector2, look_yaw: float, look_pitch: float, jump: bool, dash: bool, basic: bool, power: bool,
+ultimate: bool, aim_point: Vector3`. Local players get it from `PlayerController`, NPCs from `AIController`.
+
+## Controls (input map, set in T0.1)
+| Action | Key | Notes |
+|---|---|---|
+| move | WASD | camera-relative |
+| jump | Space | super jump + air jump; hold to glide |
+| dash | Shift | ground/air dash, i-frames |
+| basic | Left mouse | basic attack / combo |
+| power | Q or Right mouse | power ability (cooldown) |
+| ultimate | R | ultimate (long cooldown) |
+| interact | E | |
+| camera | mouse orbit, wheel zoom, V first/third person | |
+| scoreboard | Tab (hold) | |
+| menu | Esc | |
+Old sandbox actions (`reset_rig` R, `switch_rig` Tab, `cycle_look` L) stay but are only read by the old
+sandbox scene; in sessions use the actions above.
+
+## Multiplayer model (Godot high-level MP, ENet)
+- `Net` autoload (`net/net.gd`): `host(port := 7777)`, `join(address: String, port := 7777)`, `leave()`,
+  `players: Dictionary` {peer_id: {name, character_id, ready}}, signals `player_joined`, `player_left`,
+  `players_changed`, `session_started`. Host tries **UPnP** port mapping; the lobby shows a **join code**
+  (base32 of ip:port) to copy/paste. Internet fallback without port forwarding: both players on
+  Tailscale/ZeroTier and join by that IP.
+- Authority: each peer owns **its own fighter's movement** (`set_multiplayer_authority(peer_id)`) and
+  replicates it with a `MultiplayerSynchronizer` (position, rotation, velocity, anim state) at ~30 Hz.
+  The **host** owns hp/percent/KOs, NPCs, breakables, props, weather and the match clock.
+- Abilities: the owner calls `Fighter.request_cast(slot, aim_point)` → RPC to host → host validates
+  cooldown → RPC `call_local` to all: spawn `effect_scene` + `start()`. Damage only on the host.
+- `MultiplayerSpawner` under the session world root spawns fighters/NPCs by character id.
+- World is deterministic from data (Ottawa `city.json`, fixed seeds): never replicate static geometry.
+- Test two instances by running the Godot binary directly (tools/godot.sh's lock allows one at a time):
+  `$GODOT --path game -- --host` and `$GODOT --path game -- --join=127.0.0.1`.
+
+## Combat rules (modes/sandbox_mode.gd)
+Smash-style percent: hits add percent; knockback = base × (1 + percent/100) / weight. KO when launched
+past the map walls, above 400 m, into the Ottawa River, or at hp 0. Respawn after 3 s at a random
+spawn point (Parliament Hill, Rideau Centre, uOttawa, Château Laurier). Score = KOs. Hitstop 60–90 ms
+and camera shake on hits; ultimates get a short camera push-in.
+
+## Visual direction
+Vibrant stylised fighters over the realistic city: strong rim light, saturated signature aura colours,
+additive glows, particles, trails, shockwave distortions, big bloom. Use the `cinematic` feed profile
+(or a new `brawl` profile with more vibrance/glow) for the session camera. Must hold 60 fps on an
+RTX 4070 Laptop with 2 players + 6 NPCs + effects; budget each ability's VFX ≤ 1 ms GPU.
+
+## Models and animation
+One shared **humanoid skeleton** (Godot `SkeletonProfileHumanoid`) so every character reuses the same
+animation library (idle, run, jump, fall, dash, hit, KO, 3 attack anims + per-character extras).
+Non-human characters (log, reindeer, snowman) are rigged as bipeds. Sources must be declarable
+(CC0 / own / Mixamo with licence / AI-generated, see docs/ASSETS_DECLARATION.md). Real people are shown
+as **stylised caricatures**, not photoreal likenesses.
+
+## Git workflow
+- Branch per task: `<name>/<task-id>-short-name` (e.g. `luis/T1.2-hud`); PR into `main`; keep PRs small.
+- Touch only the folders of your task (docs/TASKS.md). Shared files (`project.godot`, autoloads,
+  `docs/ARCHITECTURE.md`) only via the task that owns them — otherwise ask in the PR.
+- Never commit `game/.godot/`, builds, `shots/`. Commit `.uid` and `.import` files.
+- Every new asset: add a line to `docs/ASSETS_DECLARATION.md` in the same PR (jam requirement).
