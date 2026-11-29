@@ -3,7 +3,7 @@ import pathlib, sys, zipfile
 
 ROOT = pathlib.Path(sys.argv[1])
 BUILD = ROOT / 'build'
-EXE = BUILD / 'SuperSmashOttawa.exe'
+EXE = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else BUILD / 'SuperSmashOttawa.exe'  # optional: exported exe path
 OUT = BUILD / 'SuperSmashOttawa_submission.zip'
 TOP = 'SuperSmashOttawa/'
 
