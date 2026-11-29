@@ -2,7 +2,7 @@ extends CharacterBody3D
 ## First-person walker (bodycam view): capsule r 0.3 / h 1.75, eye at 1.65 m.
 ## Step-up (curbs, stairs) is done with body_test_motion: if the capsule is blocked by something
 ## lower than step_height, lift it, move forward, then drop it on top. Camera smooths the pop.
-## Rig contract: see docs/AGENTS.md. Everything is built in code so the scene is just the root.
+## Rig contract: see CLAUDE.md "Architecture facts". Everything is built in code so the scene is just the root.
 
 @export var walk_speed := 1.6
 @export var sprint_speed := 5.5

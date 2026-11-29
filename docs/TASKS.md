@@ -5,7 +5,7 @@ inside them so merges don't conflict. Contracts live in `docs/ARCHITECTURE.md`, 
 `docs/ROSTER.md`. Mark a task done by ticking it here in your PR.
 
 ## Decisions (resolved)
-1. Reusing the Riven base is **approved by the organisers**; it stays listed as pre-jam work in
+1. Reusing the team's own base code is **approved by the organisers**; it is declared in
    `docs/ASSETS_DECLARATION.md`.
 2. **AI declaration** — code written with Claude and any AI-generated model/texture/sound must be declared.
    Keep `docs/ASSETS_DECLARATION.md` updated in every PR.

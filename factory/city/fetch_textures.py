@@ -1,6 +1,6 @@
 """Download the city Poly Haven textures (CC0, 1k) and register them in the catalog. Run: python -I factory/city/fetch_textures.py"""
 import json, os, urllib.request
-UA = {"User-Agent": "RivenCityFactory/0.1"}
+UA = {"User-Agent": "SuperSmashOttawaCityFactory/0.1"}
 ROOT = os.getcwd()
 TEX = {
     "red_brick_03": "city_wall_brick", "concrete_wall_008": "city_wall_concrete", "beige_wall_001": "city_wall_plaster",

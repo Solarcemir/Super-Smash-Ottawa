@@ -1,4 +1,4 @@
-"""One-time setup for a fresh clone of Riven.
+"""One-time setup for a fresh clone of Super Smash Ottawa.
 
 Downloads the exact engine version the project uses (Godot 4.7.2, portable, into tools/godot/),
 then runs the first asset import (a few minutes; Godot builds its cache in game/.godot/).
@@ -26,7 +26,7 @@ BASE = f"https://github.com/godotengine/godot/releases/download/{TAG}/"
 ROOT = Path(__file__).resolve().parent.parent
 GODOT_DIR = ROOT / "tools" / "godot"
 DL_DIR = ROOT / "tools" / "downloads"
-UA = {"User-Agent": "RivenSetup/1.0"}
+UA = {"User-Agent": "SuperSmashOttawaSetup/1.0"}
 
 
 def platform_info() -> dict:
@@ -171,7 +171,7 @@ def main() -> None:
         first_import(binary)
     print("\nDone. Play:  bash tools/godot.sh run -- --level=city --city=ottawa --rig=walker")
     if platform.system() == "Windows":
-        print("      or double-click Jugar_Ottawa.bat / Jugar_Bosque.bat")
+        print("      or double-click Play.bat")
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 extends Node
 ## Entry scene. Goes to the UI flow (res://ui/boot.tscn, Part B) once it exists, otherwise straight
-## into a session. Old Riven sandbox args (--sandbox, --level=, --rig=) open core/main.tscn instead.
+## into a session. Test sandbox args (--sandbox, --level=, --rig=) open core/main.tscn instead.
 ## Session quick-test args (--host, --join=, --session, --character=) skip the UI.
 
 const UI_ENTRY := "res://ui/boot.tscn"

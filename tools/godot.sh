@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs Godot for the Riven project, one process at a time.
+# Runs Godot for this project, one process at a time.
 # Every agent must go through this script: there is one GPU, 16 GB of RAM,
 # and a shared import cache (game/.godot) that breaks if two imports overlap.
 #
@@ -8,7 +8,7 @@
 #   tools/godot.sh run [res://scene.tscn] [godot flags] -- [cli args]
 #       e.g. tools/godot.sh run res://world/forest_level.tscn --resolution 960x540 -- --shot=../shots/world_a.png
 #   tools/godot.sh raw [godot flags]            # anything else (export, --script, ...)
-# Paths in cli args are relative to game/ (so ../shots/x.png lands in Riven/shots).
+# Paths in cli args are relative to game/ (so ../shots/x.png lands in <repo>/shots).
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # Godot 4.7.2 installed by tools/setup.py into tools/godot/. Override with GODOT_BIN=/path/to/godot.

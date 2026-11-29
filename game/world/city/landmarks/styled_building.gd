@@ -33,7 +33,7 @@ static func build(t: CityGeo.Tile, ring: PackedVector2Array, base: float, bottom
 		rh = float(style.get("rh", StyledBuilding.default_rise(shape, width)))
 		rh = minf(rh, (top - bottom) * 0.5)
 	var wall_top := top - rh
-	# Walls go through the facade shader's override hook (docs/status/lookdev.md): COLOR.rgb = wall colour (linear),
+	# Walls go through the facade shader's override hook (world/city/facade.gdshader): COLOR.rgb = wall colour (linear),
 	# COLOR.a = 0.1 + family * 0.1 (0 stone, 1 brick, 2 concrete/plaster, 3 glass). Keeps procedural windows + night lit rooms.
 	var wb := t.wall
 	var fam: int = style.get("fam", 0)

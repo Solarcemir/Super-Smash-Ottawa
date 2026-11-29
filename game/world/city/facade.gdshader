@@ -98,7 +98,7 @@ vec3 interior(vec2 id, vec2 p, float W, float H, vec3 vv, vec3 lc) {
 }
 
 void fragment() {
-	// Per-building override hook (see docs/status/lookdev.md "Facade override hook"):
+	// Per-building override hook (vertex COLOR.a > 0.5 = styled building):
 	// COLOR.a ~ 0 default | ~1 glass tower (legacy) | 0.1..0.9 override: family = round((a-0.1)*10), COLOR.rgb = wall colour.
 	vec4 hl = hv;
 	bool ovr = hv.a > 0.05 && hv.a < 0.95;

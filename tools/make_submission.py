@@ -77,8 +77,7 @@ Kim Jong-un, Jensen Huang, and Mark Carney (guards Parliament as an NPC). 5 abil
 
 CREDITS AND DECLARATION (full list in the CREDITS folder)
 ---------------------------------------------------------
-Made by a two-person team for a Christmas game jam, on our own pre-jam engine work ("Riven": the
-OpenStreetMap city builder, camera/lighting pipeline and physics), declared as pre-jam work.
+Made by a two-person team for a Christmas game jam.
 - Engine: Godot 4.7.2 (MIT), Jolt Physics (MIT). Tools: Blender (procedural character builds).
 - AI: code was written with Claude (Anthropic). Character models, music and sound effects were generated
   procedurally by our own scripts (no third-party audio; melodies Jingle Bells and Silent Night are public
@@ -87,7 +86,7 @@ OpenStreetMap city builder, camera/lighting pipeline and physics), declared as p
   Animation Library (CC0).
 - Map data (C) OpenStreetMap contributors, ODbL. Terrain: AWS Terrain Tiles (Mapzen; SRTM/USGS and other
   open sources).
-Source code: https://github.com/Solarcemir/Super-Smash-Santa
+Source code: https://github.com/Solarcemir/Super-Smash-Ottawa
 """
 
 SAFE_BAT = ('@echo off\r\n'

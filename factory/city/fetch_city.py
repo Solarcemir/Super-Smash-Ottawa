@@ -5,7 +5,7 @@ stdlib + PIL only. One Overpass query and (optionally) one Nominatim request per
 import argparse, json, math, os, struct, sys, time, urllib.parse, urllib.request
 from datetime import datetime, timezone
 
-UA = {"User-Agent": "RivenCityFactory/0.1"}
+UA = {"User-Agent": "SuperSmashOttawaCityFactory/0.1"}
 ROOT = os.getcwd()
 OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://overpass.kumi.systems/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter"]
 HM_STEP = 4.0   # heightmap spacing in metres

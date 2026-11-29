@@ -214,6 +214,8 @@ var _demo_t := 0.0
 var _nuke_demo_t := 0.0
 var _veh_demo_t := 0.0
 var _say_t := 0.0
+var _cover_t := 0.0
+var _cover_done := false
 var _cine_t := 0.0
 var _said := false
 var _report_t := 0.0
@@ -302,6 +304,11 @@ func _debug_tools(dt: float) -> void:
 			_ended = true
 			_rpc_end_match([], {"winner_team": -1, "winner_peers": [multiplayer.get_unique_id()] if cine == "win" else [],
 				"winner_name": "TEAM GRINCH"})
+	if local_fighter and "--cover" in OS.get_cmdline_user_args() and not _cover_done:  # cover / key art
+		_cover_t += dt
+		if _cover_t > 2.0:
+			_cover_done = true
+			_cover_shot()
 	if local_fighter and "--demo-nuke" in OS.get_cmdline_user_args():  # demo/test: nuke 60 m ahead 3 s after spawn
 		_nuke_demo_t += dt
 		if _nuke_demo_t > 3.0 and _nuke_demo_t < 3.1:
@@ -767,6 +774,94 @@ func _rpc_end_match(results: Array, outcome: Dictionary) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var next := UiKit.RESULTS if ResourceLoader.exists(UiKit.RESULTS) else "res://modes/launcher.tscn"
 	get_tree().change_scene_to_file(next)
+
+
+## --cover: key art. All 11 fighters posed on Parliament Hill, Centre Block behind, title on top, no HUD.
+func _cover_shot() -> void:
+	controller.enabled = false
+	for c in get_children():
+		if c is CanvasLayer:
+			(c as CanvasLayer).visible = false
+	if local_fighter:
+		local_fighter.visible = false
+	for pd in pads:
+		if str(pd["kind"]) != "trex" and str(pd["kind"]) != "ptero":
+			(pd["node"] as Node3D).visible = false
+	var lawn := _parliament_lawn()
+	if lawn == Vector3.INF:
+		lawn = _spawns[0].origin
+	var props := world_root.get_node_or_null("ChristmasProps")
+	if props:  # keep the stage and the camera's view clear
+		for n in props.get_children():
+			var pn := n as Node3D
+			if pn and Vector2(pn.global_position.x - lawn.x, pn.global_position.z - lawn.z).length() < 26.0:
+				pn.visible = false
+	var ids: Array[String] = ["santa", "grinch", "tungtung", "rudolph", "frosty", "spiderman", "cena", "trump", "kim", "carney", "jensen"]
+	var poses: Array[StringName] = [&"Punch_Cross", &"Dance", &"Sword_Attack", &"Spell_Simple_Shoot", &"Idle", &"Punch_Jab",
+		&"Dance", &"Idle_Talking", &"Dance", &"Idle", &"Spell_Simple_Shoot"]
+	var front: Array[int] = [0, 7, 8, 6, 2]
+	var back: Array[int] = [1, 3, 4, 5, 9, 10]
+	var space := world_root.get_world_3d().direct_space_state
+	for row in 2:
+		var idx: Array[int] = front if row == 0 else back
+		for i in idx.size():
+			var id: String = ids[idx[i]]
+			var def := CharacterDef.load_by_id(StringName(id))
+			if def.model_scene == null:
+				continue
+			var m := def.model_scene.instantiate() as Node3D
+			world_root.add_child(m)
+			var x := (i - (idx.size() - 1) * 0.5) * (2.7 if row == 0 else 2.6)
+			var p := lawn + Vector3(x, 0, 3.0 - row * 3.2 - absf(x) * 0.12)
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 30, p + Vector3.DOWN * 30, 1))
+			if hit:
+				p = hit.position
+			m.global_position = p
+			m.rotation.y = -x * 0.06  # fan out towards the camera
+			m.scale = Vector3.ONE * def.model_scale * Fighter.SIZE
+			Toon.apply(m)
+			var ap := AnimationPlayer.new()
+			m.add_child(ap)
+			ap.root_node = NodePath("..")
+			ap.add_animation_library(&"", FighterAnimator.library())
+			var pose: StringName = poses[idx[i]]
+			ap.play(pose if ap.has_animation(pose) else &"Idle")
+			ap.seek(randf() * 0.6, true)
+			Fx.orb(world_root, p + Vector3.UP * 0.05, Color(def.aura_color, 0.25), 1.1, 1.5, 0.25).scale = Vector3(1.0, 0.05, 1.0)
+	var cam := Camera3D.new()
+	var wide_k := get_viewport().get_visible_rect().size.x / get_viewport().get_visible_rect().size.y
+	cam.fov = 56.0 if wide_k >= 1.5 else 68.0  # the narrow itch cover needs a wider lens to fit everyone
+	world_root.add_child(cam)
+	cam.global_position = lawn + Vector3(0.0, 1.35, 8.6)
+	cam.look_at(lawn + Vector3(0.0, 6.0, -40.0))
+	cam.current = true
+	var xmas := level.find_child("Christmas", true, false)  # presents around the big tree sit right in front of the lens
+	if xmas:
+		for n in xmas.find_children("*", "MeshInstance3D", true, false):
+			var mi := n as MeshInstance3D
+			if mi.global_position.distance_to(cam.global_position) < 14.0:
+				mi.visible = false
+	var layer := CanvasLayer.new()
+	layer.layer = 100
+	add_child(layer)
+	var box := VBoxContainer.new()
+	box.anchor_right = 1.0
+	box.offset_top = 40
+	box.alignment = BoxContainer.ALIGNMENT_BEGIN
+	box.theme = UiKit.theme()  # the menu's heavy title font
+	layer.add_child(box)
+	var vs := get_viewport().get_visible_rect().size
+	var narrow := vs.x / vs.y < 1.5  # itch.io cover (630x500): two lines
+	var t := UiKit.title("SUPER SMASH\nOTTAWA" if narrow else "SUPER SMASH OTTAWA", int(vs.y * (0.135 if narrow else 0.122)))
+	if narrow:
+		t.add_theme_constant_override("line_spacing", -int(vs.y * 0.07))
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(t)
+	var sub := UiKit.label("A CHRISTMAS BRAWL ON PARLIAMENT HILL", 38, Color(1, 0.97, 0.88))
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.add_theme_color_override("font_outline_color", Color(0.25, 0.02, 0.04))
+	sub.add_theme_constant_override("outline_size", 12)
+	box.add_child(sub)
 
 
 ## Host: who won. Teams: most KOs per team (a tie = everyone celebrates). Free for all: the top scorer(s).

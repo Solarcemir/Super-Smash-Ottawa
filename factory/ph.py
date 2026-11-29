@@ -1,7 +1,7 @@
-"""Poly Haven downloader for Riven (stdlib only). Usage: python -I factory/ph.py tier1"""
+"""Poly Haven downloader for Super Smash Ottawa (stdlib only). Usage: python -I factory/ph.py tier1"""
 import json, os, sys, urllib.request
 from concurrent.futures import ThreadPoolExecutor
-UA = {"User-Agent": "RivenAssetFactory/0.1"}
+UA = {"User-Agent": "SuperSmashOttawaAssetFactory/0.1"}
 ROOT = os.getcwd()
 A = os.path.join(ROOT, "game", "assets", "ph")
 

@@ -1,12 +1,12 @@
 ; Engine configuration file.
-; Owned by the orchestrator. Agents: do not edit; ask in docs/status/<you>.md.
+; Owned by Part A (see CLAUDE.md).
 
 config_version=5
 
 [application]
 
 config/name="Super Smash Ottawa"
-config/description="Christmas multiplayer brawler in snowy Ottawa (game jam), built on the Riven base."
+config/description="Christmas multiplayer brawler in snowy Ottawa (game jam)."
 run/main_scene="res://modes/launcher.tscn"
 run/max_fps=90
 config/features=PackedStringArray("4.7", "Forward Plus")

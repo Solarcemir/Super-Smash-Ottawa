@@ -1,4 +1,4 @@
-# CLAUDE.md — context for AI assistants working on Super Smash Ottawa (built on Riven)
+# CLAUDE.md — context for AI assistants working on Super Smash Ottawa
 
 Read `README.md` first. This file is the short list of rules and facts that save you from
 re-discovering the project.
@@ -37,11 +37,10 @@ Hand-offs: B starts T0.2 right away against the `Net` API in ARCHITECTURE (stub 
 isn't merged yet); T0.4 needs T0.1's class stubs on `main` (pull first). Need something in the other
 part's folders? Ask in the PR / to your human instead of editing it.
 
-## What exists today (the Riven base)
-Godot **4.7.2** (Forward+, Jolt): a photoreal small world seen through camera devices (FPV drone VTX,
-bodycam, dashcam, cinematic). Levels: `forest` and `city` (Ottawa from OpenStreetMap). The jam game uses
-**Ottawa only**; the forest and the old drone/walker/car sandbox (`res://core/main.tscn`) stay as they are.
-Miami data is an old test; don't spend effort on other cities.
+## Engine base
+Godot **4.7.2** (Forward+, Jolt). The game plays in `city` (Ottawa from OpenStreetMap), rendered through a
+camera feed layer (`signal/`). The `forest` level and the drone/walker/car test sandbox (`res://core/main.tscn`)
+are internal test scenes; leave them as they are. Miami data is an old test; don't spend effort on it.
 
 ## Setup and running
 - First time: `python tools/setup.py` (portable Godot into `tools/godot/`, first import).
@@ -74,7 +73,7 @@ Miami data is an old test; don't spend effort on other cities.
   `var x: Variant = dict.get(...)` / explicit types, or the script fails to parse.
 - After a teleport, call `reset_physics_interpolation()` (physics interpolation is on; physics at 60 Hz).
 - `project.godot` holds input actions, physics layer names and global shader uniforms
-  (`wetness`, `rain`, `night`); keep them in sync with `docs/AGENTS.md`.
+  (`wetness`, `rain`, `night`); keep them in sync with `docs/ARCHITECTURE.md`.
 - Don't commit: `game/.godot/`, `build/` binaries, `shots/`, `tools/godot|blender|downloads/`, secrets,
   copyrighted reference images (`docs/reference/`), trademarked logos (`game/cities/*/brands/`).
 - Assets must be CC0 (Poly Haven, ambientCG) or our own; credit them in the CREDITS files.
@@ -95,9 +94,7 @@ Miami data is an old test; don't spend effort on other cities.
   (chunked meshes, trimesh collisions, 15 cm curbs, breakable lamps/traffic lights/trees, sidewalk props);
   identity from OSM tags + `game/cities/ottawa/landmarks.json` (`world/city/landmarks/`).
 - Looks: `looks/look_controller.gd` presets, L cycles. Facade shader override hook: vertex `COLOR.a`
-  (see `docs/status/lookdev.md`).
-- History and decisions per area: `docs/status/*.md` (factory, world, signal, physics, city, lookdev,
-  landmarks, orchestrator).
+  (see `world/city/facade.gdshader`).
 
 ## Performance budget
 60+ fps at 1080p on an RTX 4070 Laptop (measured: Ottawa ~96–118 fps ultra, forest ~65 fps auto→high).

@@ -2,7 +2,7 @@
 Run: python -I factory/city/fetch_facades.py   (writes game/assets/ambientcg/<id>/*.jpg)"""
 import io, json, os, urllib.request, zipfile
 
-UA = {"User-Agent": "RivenCityFactory/0.1"}
+UA = {"User-Agent": "SuperSmashOttawaCityFactory/0.1"}
 ROOT = os.getcwd()
 IDS = ["Facade001", "Facade002", "Facade004", "Facade005", "Facade006", "Facade018A", "Facade019A", "Facade020A"]
 WANT = {"Color": "albedo", "NormalGL": "normal", "Roughness": "rough"}

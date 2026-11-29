@@ -1,15 +1,15 @@
 # Super Smash Ottawa
 
-A multiplayer Christmas brawler in snowy Ottawa, made for a Christmas game jam (built on our pre-jam
-"Riven" engine work). Pick one of 11 fighters, host or join over LAN / join code, super-jump across
-rooftops and fight other players and NPC brawlers with 3 abilities each. Mark Carney guards Parliament.
+A multiplayer Christmas brawler in snowy Ottawa, made for a Christmas game jam. Pick one of 11 fighters,
+host or join over LAN / join code, super-jump across rooftops and fight other players and NPC brawlers with
+5 abilities each. Mark Carney guards Parliament.
 
 | Doc | What |
 |---|---|
 | [docs/TASKS.md](docs/TASKS.md) | who does what, what is done, what is open |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | folders, code contracts, multiplayer model, ability toolkit |
 | [docs/ROSTER.md](docs/ROSTER.md) | every character's abilities |
-| [docs/ASSETS_DECLARATION.md](docs/ASSETS_DECLARATION.md) | jam requirement: every asset, pre-jam work and AI use |
+| [docs/ASSETS_DECLARATION.md](docs/ASSETS_DECLARATION.md) | jam requirement: every asset and AI use |
 | [CLAUDE.md](CLAUDE.md) | short rules for AI assistants working on the repo |
 
 ## Quick start (fresh clone or after `git pull`)
@@ -17,7 +17,7 @@ Requirements: a Vulkan GPU (tested on an RTX 4070 Laptop), Python 3.8+, ~3 GB fr
 On Windows, use Git Bash for the `bash` commands.
 
 ```bash
-git clone https://github.com/Solarcemir/Super-Smash-Santa.git && cd Super-Smash-Santa   # repo keeps its first name
+git clone https://github.com/Solarcemir/Super-Smash-Ottawa.git && cd Super-Smash-Ottawa
 python tools/setup.py          # first time only: portable Godot 4.7.2 into tools/godot + first import
 ```
 After a `git pull`, the next run re-imports changed assets automatically (first launch can take a minute).
@@ -138,8 +138,6 @@ game/
 factory/characters/  charkit: Blender scripts that build every fighter model (see its README)
 tools/            godot.sh (serialized runner), setup.py, contact_sheet.py
 ```
-The old Riven sandbox (drone / walker / car, forest level) still runs:
-`bash tools/godot.sh run -- --level=forest --rig=walker` (`Jugar_*.bat`).
 
 ## Tests (must stay green)
 ```bash

@@ -1,6 +1,6 @@
 class_name PhysicsLayers
 extends RefCounted
-## Single source of truth for physics layer bits (names live in project.godot, see docs/AGENTS.md).
+## Single source of truth for physics layer bits (names live in project.godot, see docs/ARCHITECTURE.md).
 ## Layer N is bit (1 << (N-1)); these are the bit VALUES to assign to collision_layer / collision_mask.
 
 const WORLD_STATIC := 1      ## layer 1: terrain, buildings, roads, curbs
