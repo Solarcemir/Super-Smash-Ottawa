@@ -1,9 +1,9 @@
-# CLAUDE.md — context for AI assistants working on Super Smash Santa (built on Riven)
+# CLAUDE.md — context for AI assistants working on Super Smash Ottawa (built on Riven)
 
 Read `README.md` first. This file is the short list of rules and facts that save you from
 re-discovering the project.
 
-## Current goal: Christmas game jam — "Super Smash Santa"
+## Current goal: Christmas game jam — "Super Smash Ottawa"
 A multiplayer (LAN / join code) Christmas brawler in Ottawa: character select, 11 fighters with 3
 abilities each (basic / power / ultimate, cooldowns), super jumps across rooftops, NPC brawlers that
 fight each other, Mark Carney NPC at Parliament, vibrant VFX, third-person action camera.

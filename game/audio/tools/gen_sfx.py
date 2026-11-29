@@ -1,4 +1,4 @@
-"""Procedural SFX generator for Super Smash Santa.
+"""Procedural SFX generator for Super Smash Ottawa.
 
 Usage (from repo root):  python3 game/audio/tools/gen_sfx.py [--only id1,id2]
 Writes game/audio/sfx/<id>.wav (44.1 kHz, mono, 16-bit, peak-normalized).

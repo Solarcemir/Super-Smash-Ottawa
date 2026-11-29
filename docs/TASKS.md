@@ -1,4 +1,4 @@
-# Tasks — Super Smash Santa (Christmas jam)
+# Tasks — Super Smash Ottawa (Christmas jam)
 
 Two people, each with Claude: **A = Luis**, **B = teammate**. Each task lists the folders it owns; stay
 inside them so merges don't conflict. Contracts live in `docs/ARCHITECTURE.md`, designs in

@@ -1,7 +1,7 @@
 """Small DSP toolkit used by gen_sfx.py and gen_music.py (numpy + scipy only).
 
 Everything works on float64 mono numpy arrays at SR = 44100 Hz. Written for the
-Super Smash Santa jam (procedural audio, no samples).
+Super Smash Ottawa jam (procedural audio, no samples).
 """
 from __future__ import annotations
 

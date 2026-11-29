@@ -19,7 +19,7 @@ func _ready() -> void:
 	UiKit.add_backdrop(self)
 
 	var v := UiKit.column(self, 560)
-	var t := UiKit.title("SUPER SMASH\nSANTA", 104)
+	var t := UiKit.title("SUPER SMASH\nOTTAWA", 104)
 	v.add_child(t)
 	var sub := UiKit.label("A Christmas brawl in Ottawa", 26, UiKit.ICE)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

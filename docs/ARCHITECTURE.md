@@ -1,4 +1,4 @@
-# Super Smash Santa — architecture and shared contracts
+# Super Smash Ottawa — architecture and shared contracts
 
 **Everyone (and every Claude) follows this file.** If you need to change a contract, change this file in
 the same PR and say so in the PR description.

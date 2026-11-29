@@ -16,7 +16,7 @@ signal codes_changed                   ## lan_code / internet_code updated (UPnP
 const DEFAULT_PORT := 7777
 const MAX_PLAYERS := 8
 const SESSION_SCENE := "res://modes/session.tscn"
-const UPNP_DESC := "SuperSmashSanta"
+const UPNP_DESC := "SuperSmashOttawa"
 ## Bump when any @rpc signature changes: peers with a different protocol are refused with a clear message
 ## (otherwise Godot only logs "rpc node checksum failed" and the game desyncs).
 const PROTOCOL := 8

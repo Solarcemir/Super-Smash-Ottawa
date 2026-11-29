@@ -1,4 +1,4 @@
-"""charkit — shared Blender toolkit to build Super Smash Santa fighters procedurally (same format for all).
+"""charkit — shared Blender toolkit to build Super Smash Ottawa fighters procedurally (same format for all).
 
 Every character is a spec file `factory/characters/specs/<id>.py` with a function `build(kit: Kit)`.
 `build.py` runs it in Blender and exports:

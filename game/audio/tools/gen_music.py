@@ -1,4 +1,4 @@
-"""Procedural music for Super Smash Santa: seamless loops, stereo, exported as .ogg.
+"""Procedural music for Super Smash Ottawa: seamless loops, stereo, exported as .ogg.
 
 python3 game/audio/tools/gen_music.py            # both tracks
 python3 game/audio/tools/gen_music.py battle     # one track

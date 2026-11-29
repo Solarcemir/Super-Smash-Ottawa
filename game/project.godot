@@ -5,7 +5,7 @@ config_version=5
 
 [application]
 
-config/name="Super Smash Santa"
+config/name="Super Smash Ottawa"
 config/description="Christmas multiplayer brawler in snowy Ottawa (game jam), built on the Riven base."
 run/main_scene="res://modes/launcher.tscn"
 run/max_fps=90

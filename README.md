@@ -1,4 +1,4 @@
-# Super Smash Santa
+# Super Smash Ottawa
 
 A multiplayer Christmas brawler in snowy Ottawa, made for a Christmas game jam (built on our pre-jam
 "Riven" engine work). Pick one of 11 fighters, host or join over LAN / join code, super-jump across
@@ -17,7 +17,7 @@ Requirements: a Vulkan GPU (tested on an RTX 4070 Laptop), Python 3.8+, ~3 GB fr
 On Windows, use Git Bash for the `bash` commands.
 
 ```bash
-git clone https://github.com/Solarcemir/Super-Smash-Santa.git && cd Super-Smash-Santa
+git clone https://github.com/Solarcemir/Super-Smash-Santa.git && cd Super-Smash-Santa   # repo keeps its first name
 python tools/setup.py          # first time only: portable Godot 4.7.2 into tools/godot + first import
 ```
 After a `git pull`, the next run re-imports changed assets automatically (first launch can take a minute).
@@ -119,9 +119,10 @@ Characters based on real public figures are stylised satirical caricatures (jam 
 ## Build the .exe
 ```bash
 python tools/setup.py --templates        # once: export templates
-bash tools/godot.sh raw --headless --export-release "Windows Desktop" ../build/SuperSmashSanta.exe
+bash tools/godot.sh raw --headless --export-release "Windows Desktop" ../build/SuperSmashOttawa.exe
 ```
 `build/` is not committed (the exe is ~600 MB with everything embedded).
+Submission zip (exe + judges' README + safe-mode launcher + credits): `python -I tools/make_submission.py .` -> `build/SuperSmashOttawa_submission.zip`.
 
 ## How it is built
 ```
