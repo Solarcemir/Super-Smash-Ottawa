@@ -163,7 +163,7 @@ var _npc_buttons: Dictionary = {}
 func _settings() -> Dictionary:
 	if "match_settings" in _net:
 		return _net.get("match_settings")
-	return {"npc_ids": [], "npc_random": 4, "carney": true}
+	return {"npc_ids": [], "npc_random": 4, "carney": true, "match_time": 300, "teams": false}
 
 
 func _is_host_ui() -> bool:
@@ -176,7 +176,29 @@ func _build_npc_panel(pv: VBoxContainer) -> void:
 	_npc_box = VBoxContainer.new()
 	_npc_box.add_theme_constant_override("separation", 6)
 	pv.add_child(_npc_box)
-	_npc_box.add_child(UiKit.label("NPC BRAWLERS (host picks)", 18, Color(1, 1, 1, 0.55)))
+	_npc_box.add_child(UiKit.label("MATCH SETTINGS (host)", 18, Color(1, 1, 1, 0.55)))
+	var mrow := HBoxContainer.new()
+	mrow.add_theme_constant_override("separation", 12)
+	_npc_box.add_child(mrow)
+	mrow.add_child(UiKit.label("Duration", 18))
+	var dur := OptionButton.new()
+	dur.focus_mode = Control.FOCUS_NONE
+	var times: Array[int] = [120, 180, 300, 480, 600, 0]
+	for i in times.size():
+		dur.add_item(("%d min" % (times[i] / 60)) if times[i] > 0 else "Endless", i)
+		if times[i] == int(_settings().get("match_time", 300)):
+			dur.select(i)
+	dur.item_selected.connect(func(i: int) -> void: _settings()["match_time"] = times[i])
+	mrow.add_child(dur)
+	mrow.add_child(UiKit.label("Mode", 18))
+	var mode := OptionButton.new()
+	mode.focus_mode = Control.FOCUS_NONE
+	mode.add_item("Free for all", 0)
+	mode.add_item("Teams (no friendly fire)", 1)
+	mode.select(1 if bool(_settings().get("teams", false)) else 0)
+	mode.item_selected.connect(func(i: int) -> void: _settings()["teams"] = i == 1)
+	mrow.add_child(mode)
+	_npc_box.add_child(UiKit.label("NPC BRAWLERS", 18, Color(1, 1, 1, 0.55)))
 	var flow := HFlowContainer.new()
 	flow.add_theme_constant_override("h_separation", 6)
 	flow.add_theme_constant_override("v_separation", 6)

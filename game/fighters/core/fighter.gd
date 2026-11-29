@@ -152,7 +152,8 @@ var _dash_cd := 0.0
 var _dash_dir := Vector3.ZERO
 var _cooldowns: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 var nuke_ready := false
-var nuke_cheat := false  ## "Merry Xmas!" in chat: unlimited nukes, 1 s apart
+var nuke_cheat := false
+var team := -1  ## -1 = free for all; 0 red / 1 blue in team mode (host assigns, session._rpc_team)  ## "Merry Xmas!" in chat: unlimited nukes, 1 s apart
 var _cast_lock := 0.0
 
 @onready var visual: Node3D = $Visual
@@ -342,6 +343,10 @@ func set_nuke(on: bool) -> void:
 	_send_loaded(&"_set_nuke", [on])
 	if on:
 		Fx.text_pop(get_parent(), global_position + Vector3.UP * 3.2, "NUKE READY! (G)", Color(1.0, 0.35, 0.1), 120, 2.0)
+
+
+func is_ally(other: Fighter) -> bool:
+	return other != null and team >= 0 and other.team == team
 
 
 ## Host: the chat cheat. Local first, then the peers (the owner needs it to press G).
@@ -663,6 +668,10 @@ func _cast_now(slot: int, aim: Vector3) -> void:
 func apply_hit(info: HitInfo) -> void:
 	if not multiplayer.is_server() or ko or invulnerable:
 		return
+	if team >= 0 and info.attacker_name != "":  # team mode: no friendly fire (attacks, explosions, nukes)
+		var att := get_parent().get_node_or_null(NodePath(info.attacker_name)) as Fighter
+		if att and att != self and att.team == team:
+			return
 	_broadcast(&"_receive_hit", [info.to_dict()])
 
 

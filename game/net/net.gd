@@ -19,7 +19,7 @@ const SESSION_SCENE := "res://modes/session.tscn"
 const UPNP_DESC := "SuperSmashSanta"
 ## Bump when any @rpc signature changes: peers with a different protocol are refused with a clear message
 ## (otherwise Godot only logs "rpc node checksum failed" and the game desyncs).
-const PROTOCOL := 5
+const PROTOCOL := 6
 const NAME_MAX := 20
 
 var players: Dictionary = {}           ## peer_id -> {"name": String, "character_id": String, "ready": bool}
@@ -31,7 +31,7 @@ var internet_code := ""
 ## Security: OFF by default — hosting opens no port on the router (LAN / VPN play only). --upnp turns it on.
 var use_upnp := false
 ## Host-only match options set in the character select (session reads them when spawning NPCs).
-var match_settings := {"npc_ids": [], "npc_random": 4, "carney": true}
+var match_settings := {"npc_ids": [], "npc_random": 4, "carney": true, "match_time": 300, "teams": false}
 
 var _port := DEFAULT_PORT
 var _upnp: UPNP

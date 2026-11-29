@@ -22,6 +22,7 @@ func _ready() -> void:
 	await _test_web_swing()
 	await _test_nuke()
 	await _test_vehicles()
+	await _test_no_friendly_fire()
 	var ok := results.all(func(r: Dictionary) -> bool: return r.pass)
 	var out := ProjectSettings.globalize_path("res://").path_join("../shots/fighter_core_tests.json").simplify_path()
 	DirAccess.make_dir_recursive_absolute(out.get_base_dir())
@@ -232,6 +233,30 @@ func _test_vehicles() -> void:
 		{"heli_alt": snappedf(alt, 0.1), "victim_hp": v.hp})
 	t.queue_free()
 	v.queue_free()
+
+
+## Team mode: a teammate's punch does nothing; an enemy's punch lands.
+func _test_no_friendly_fire() -> void:
+	var a := _fighter(Vector3(-100.0, 0.0, -100.0), true)
+	var ally := _fighter(Vector3(-100.0, 0.0, -101.6))
+	await _frames(5)
+	a.team = 0
+	ally.team = 0
+	a.set_virtual_input({"basic": true, "aim_point": ally.global_position})
+	await _frames(6)
+	a.set_virtual_input({})
+	await _frames(30)
+	var ally_hp := ally.hp
+	ally.team = 1
+	await _frames(70)  # cooldown 1 s
+	a.set_virtual_input({"basic": true, "aim_point": ally.global_position})
+	await _frames(6)
+	a.set_virtual_input({})
+	await _frames(30)
+	_check("no_friendly_fire", is_equal_approx(ally_hp, ally.def.max_hp) and ally.hp < ally.def.max_hp,
+		{"hp_after_teammate_hit": ally_hp, "hp_after_enemy_hit": ally.hp})
+	a.queue_free()
+	ally.queue_free()
 
 
 func _test_cast_hit_cooldown() -> void:

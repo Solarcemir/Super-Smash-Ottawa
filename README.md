@@ -56,7 +56,8 @@ tools/godot/Godot_v4.7.2-stable_win64_console.exe --path game -- --join=127.0.0.
 | R | ultimate (20 s cooldown) |
 | F / C | skill 4 (leap slam) / skill 5 (themed barrage) |
 | G | **NUKE** — earned every 2 KOs: a bomb falls where you aim and KOs everyone around (not you) |
-| E | get in / out of a vehicle (tanks, helicopters, planes parked by Parliament) |
+| E | get in / out of a vehicle or mount (tanks, helicopters, planes and Christmas dinosaurs by Parliament) |
+| Enter | chat (type **Merry Xmas!** for infinite nukes, 1 s apart — a GTA-style cheat) |
 | V | first / third person |
 | Tab (hold) | scoreboard |
 | L | cycle the look (golden snow, snowy day, Christmas eve, night...) |
@@ -65,6 +66,15 @@ tools/godot/Godot_v4.7.2-stable_win64_console.exe --path game -- --join=127.0.0.
 **Vehicles** (by Parliament): tank (drive, LMB cannon, Q machine gun), helicopter (Space up, Shift down,
 LMB rockets, Q minigun), plane (always flying, W/S speed, Space climb, Shift dive, LMB homing missiles,
 Q bomb). Half damage inside; a KO sends the vehicle back to its pad. NPCs ride them too.
+
+**Christmas dinosaurs** (ride on top): T-rex (runs and jumps, LMB chomp, Q roar that stuns), pterodactyl
+(flies like the helicopter, LMB ornament-egg bombs, Q screech), giant brontosaurus (14 m, LMB mega stomp,
+Q tail whip). Giant presents (jump on them), candy canes, ornaments and snowmen fill Parliament Hill.
+
+**Match settings** (host, in the character select): duration (2-10 min or endless), mode (free for all or
+**teams** — red/blue auto-balanced, no friendly fire, NPCs split too, Carney fights everyone), NPC
+fighters. On screen: arrows to the nearest enemies, a red wedge towards whoever hits you, nameplates with
+HP bars, damage numbers and a crosshair that turns red over an enemy.
 
 Damage raises your percent; the higher it is, the further hits launch you (Smash-style). You are KO'd at
 0 HP or when launched out of the map; you respawn after 3 s on the start ring or a famous rooftop.

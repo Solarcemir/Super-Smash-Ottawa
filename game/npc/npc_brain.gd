@@ -184,7 +184,7 @@ func _pick_target(me: Vector3) -> void:
 	var best_score := INF
 	for n in get_tree().get_nodes_in_group("fighter"):
 		var f := n as Fighter
-		if f == null or f == fighter or f.ko or f.has_status("invisible") or not _in_leash(f):
+		if f == null or f == fighter or f.ko or f.has_status("invisible") or not _in_leash(f) or fighter.is_ally(f):
 			continue
 		var d := f.global_position.distance_to(me)
 		var reach := aggro_range if f.is_npc else player_range

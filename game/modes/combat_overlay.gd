@@ -64,7 +64,7 @@ func _draw() -> void:
 	var enemies: Array = []
 	for n in get_tree().get_nodes_in_group("fighter"):
 		var f := n as Fighter
-		if f and f != me and not f.ko and not f.has_status("invisible"):
+		if f and f != me and not f.ko and not f.has_status("invisible") and not me.is_ally(f):
 			enemies.append([f.global_position.distance_to(me.global_position), f])
 	enemies.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
 	for i in mini(enemies.size(), MAX_ARROWS):
@@ -105,11 +105,32 @@ func _draw() -> void:
 		var bar := Rect2(sp - Vector2(w * 0.5, 0), Vector2(w, h))
 		draw_rect(bar.grow(2.0), Color(0, 0, 0, 0.6))
 		draw_rect(Rect2(bar.position, Vector2(w * frac, h)), Color(1.0 - frac, 0.25 + 0.65 * frac, 0.2).lerp(f.def.aura_color, 0.25))
-		var label := f.def.display_name + (" (NPC)" if f.is_npc else "")
+		var label := f.def.display_name + (" (NPC)" if f.is_npc else "") + (" (ally)" if me.is_ally(f) else "")
 		var fs := int(18 * k)
 		var tw := _font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		draw_string_outline(_font, sp + Vector2(-tw * 0.5, -6 * k), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, Color(0, 0, 0, 0.85))
-		draw_string(_font, sp + Vector2(-tw * 0.5, -6 * k), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(f.def.aura_color.lightened(0.35), 1.0))
+		var name_col := f.def.aura_color.lightened(0.35)
+		if f.team >= 0:
+			name_col = Color(1.0, 0.35, 0.3) if f.team == 0 else Color(0.4, 0.6, 1.0)
+		draw_string(_font, sp + Vector2(-tw * 0.5, -6 * k), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, name_col)
+	# Crosshair (the aim point is what's under the screen centre): red over an enemy.
+	var on_enemy := false
+	for e: Array in enemies:
+		var ef: Fighter = e[1]
+		if float(e[0]) < 90.0:
+			var ep := ef.global_position + Vector3.UP * 1.2
+			if not cam.is_position_behind(ep) and cam.unproject_position(ep).distance_to(c) < 38.0 * scale_k:
+				on_enemy = true
+				break
+	var cc := Color(1.0, 0.25, 0.2, 0.95) if on_enemy else Color(1, 1, 1, 0.85)
+	var gap := 7.0 * scale_k
+	var ln := 11.0 * scale_k
+	for d2: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+		draw_line(c + d2 * gap, c + d2 * (gap + ln), Color(0, 0, 0, 0.6), 4.0 * scale_k)
+		draw_line(c + d2 * gap, c + d2 * (gap + ln), cc, 2.0 * scale_k)
+	draw_circle(c, 2.2 * scale_k, cc)
+	if on_enemy:
+		draw_arc(c, 16.0 * scale_k, 0.0, TAU, 32, cc, 2.0 * scale_k)
 	# Hit direction wedges.
 	for h in _hits:
 		var k := float(h["t"]) / HIT_TIME

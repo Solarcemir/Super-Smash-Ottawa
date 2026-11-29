@@ -160,7 +160,11 @@ func _on_peer_loaded(pid: int) -> void:
 			f.sync_health_to(pid)
 			if f.vehicle != "":
 				_rpc_vehicle.rpc_id(pid, String(f.name), f.vehicle_pad, true, f.global_transform)
+			if f.team >= 0:
+				_rpc_team.rpc_id(pid, String(f.name), f.team)
 	_to_loaded(&"_rpc_spawn", [pid, Net.character_of(pid), _spawns[fighters.size() % _spawns.size()]])
+	if fighters.has(pid):
+		_host_assign_team(fighters[pid])
 	if Net.is_online() and pid != 1:
 		_sync_scores.rpc_id(pid, scores)
 
@@ -223,6 +227,8 @@ func _process(_dt: float) -> void:
 		if ab:
 			var cd := local_fighter.cooldown_left(i)
 			parts.append("[%s] %s %s" % ["F" if i == 3 else "C", ab.display_name, ("%.0fs" % cd) if cd > 0.0 else "READY"])
+	if local_fighter.team >= 0:
+		parts.insert(0, "TEAM %s" % ("RED" if local_fighter.team == 0 else "BLUE"))
 	if local_fighter.nuke_cheat:
 		parts.append("[G] NUKES: INFINITE (Merry Xmas!)")
 	else:
@@ -389,6 +395,8 @@ func _spawn_npc(key: int, char_id: String, xf: Transform3D) -> void:
 	var f: Fighter = fighters.get(key)
 	if f == null:
 		return
+	if char_id != "carney":  # Carney guards Parliament against everyone
+		_host_assign_team(f)
 	var brain := NpcBrain.new()
 	brain.name = "Brain"
 	brain.fighter = f
@@ -420,6 +428,26 @@ func _rpc_spawn_npc(key: int, char_id: String, xf: Transform3D) -> void:
 	if not scores.has(String(f.name)):
 		scores[String(f.name)] = {"display": f.def.display_name, "peer": 1, "npc": true, "kos": 0, "deaths": 0}
 		scores_changed.emit()
+
+
+# ---------------------------------------------------------------- teams (host balances; no friendly fire in Fighter.apply_hit)
+
+func _host_assign_team(f: Fighter) -> void:
+	if not bool(Net.match_settings.get("teams", false)) or f == null:
+		return
+	var counts := [0, 0]
+	for k in fighters:
+		var o: Fighter = fighters[k]
+		if o != f and o.team >= 0:
+			counts[o.team] += 1
+	_to_loaded(&"_rpc_team", [String(f.name), 0 if counts[0] <= counts[1] else 1])
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_team(fighter_name: String, t: int) -> void:
+	var f := world_root.get_node_or_null(NodePath(fighter_name)) as Fighter
+	if f:
+		f.team = t
 
 
 # ---------------------------------------------------------------- chat + cheat codes (modes/chat_box.gd)
@@ -648,7 +676,9 @@ var _ended := false
 
 
 func _setup_hud_and_music(args: Dictionary) -> void:
-	match_seconds = float(args.get("match-time", "300"))
+	if args.has("teams"):  # test / quick play: team mode without the menus
+		Net.match_settings["teams"] = true
+	match_seconds = float(args.get("match-time", str(Net.match_settings.get("match_time", 300))))
 	_time_left = match_seconds
 	if ResourceLoader.exists("res://ui/hud.tscn"):
 		hud = (load("res://ui/hud.tscn") as PackedScene).instantiate()
