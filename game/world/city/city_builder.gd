@@ -161,7 +161,9 @@ func _make_nodes() -> void:
 		var wm := _maps(ids[i])
 		wall_mat.set_shader_parameter("alb%d" % i, _tex(wm["albedo"]))
 		wall_mat.set_shader_parameter("nrm%d" % i, _tex(wm["normal"]))
-	var fa := _facade_arrays()
+	# v2: photo facades read as white static at night (the default look), so the clean procedural windows are used
+	# unless --photo-facades is passed. Skipping the texture arrays also saves load time and ~100 MB of VRAM.
+	var fa := _facade_arrays() if "--photo-facades" in OS.get_cmdline_user_args() else []
 	if not fa.is_empty():
 		wall_mat.set_shader_parameter("fac_alb", fa[0])
 		wall_mat.set_shader_parameter("fac_nrm", fa[1])
@@ -341,6 +343,7 @@ func _surface(id: String, tile: float, tint: Vector3) -> ShaderMaterial:
 ## Grid of box-projected reflection probes over the playable core (captured once, re-captured on look changes).
 func _make_probes() -> void:
 	Christmas.attach(self)   # T2.4 jam decorations (lights, big tree, snow caps); idempotent
+	NeonCity.attach(self)    # v2 cyberpunk layer: neon tubes + holographic billboards (lit by the `neon` uniform)
 	var core := minf(d.half, 360.0)
 	var n := clampi(ceili(2.0 * core / 80.0), 1, 7)
 	var sp := 2.0 * core / n

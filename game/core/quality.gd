@@ -40,12 +40,20 @@ const PRESETS := {
 }
 
 
+## Last preset applied (read by optional systems such as world/neon to scale their density).
+static var current := "high"
+
+
 static func pick(requested: String) -> String:
 	if PRESETS.has(requested):
 		return requested
 	var gpu := RenderingServer.get_video_adapter_name().to_upper()
 	if "RTX" in gpu or "RX 7" in gpu or "RX 9" in gpu or "ARC B" in gpu:
 		return "ultra"
+	# Integrated GPUs (Intel UHD/Iris/Arc iGPU, AMD "Radeon Graphics"/Vega APUs, llvmpipe): stay playable.
+	if "UHD" in gpu or "IRIS" in gpu or "INTEL(R) GRAPHICS" in gpu or "INTEL(R) ARC(TM) GRAPHICS" in gpu \
+			or ("RADEON" in gpu and not "RX" in gpu) or "VEGA" in gpu or "LLVMPIPE" in gpu:
+		return "low"
 	return "high"
 
 
@@ -53,6 +61,7 @@ static func pick(requested: String) -> String:
 ## light at runtime); per-viewport ones go to the feed, which owns the 3D SubViewport.
 static func apply(preset: String, feed: Node) -> void:
 	var p: Dictionary = PRESETS[preset]
+	current = preset
 	RenderingServer.directional_shadow_atlas_set_size(p.shadow_size, true)
 	RenderingServer.directional_soft_shadow_filter_set_quality(p.shadow_soft)
 	RenderingServer.positional_soft_shadow_filter_set_quality(p.shadow_soft)

@@ -10,6 +10,11 @@ signal knocked_out(by_peer: int)
 signal ability_cast(slot: int)
 
 const GRAVITY := 30.0
+## Everyone is bigger than a real person so the city reads as a playground, not an empty map.
+## Scales the model, collision capsule, ability effects/hitboxes and the camera framing together.
+const BODY_SCALE := 1.6
+const SPEED_SCALE := 1.3   ## run speed grows a bit with size (not fully, or the city shrinks)
+const JUMP_SCALE := 1.15
 const GLIDE_FALL_SPEED := 4.0
 const DASH_SPEED := 24.0
 const DASH_TIME := 0.18
@@ -114,7 +119,7 @@ func _tick_statuses(dt: float) -> void:
 		Fx.burst(get_parent(), global_position + Vector3.UP, Color(0.75, 0.95, 1.0), 45, 9.0, 0.35, 0.6, -10.0)
 		_ice.queue_free()
 		_ice = null
-	var target_scale := 2.6 if has_status("giant") else 1.0
+	var target_scale := (2.6 if has_status("giant") else 1.0) * BODY_SCALE
 	visual.scale = visual.scale.lerp(Vector3.ONE * target_scale, clampf(dt * 6.0, 0.0, 1.0))
 	if not is_local():
 		visual.visible = not has_status("invisible")
@@ -146,7 +151,15 @@ var _cast_lock := 0.0
 
 func _ready() -> void:
 	add_to_group("fighter")
-	floor_snap_length = 0.45
+	floor_snap_length = 0.45 * BODY_SCALE
+	var col := get_node_or_null("Collision") as CollisionShape3D
+	if col != null and col.shape is CapsuleShape3D:
+		var cap := (col.shape as CapsuleShape3D).duplicate() as CapsuleShape3D  # the .tscn shape is shared
+		cap.radius *= BODY_SCALE
+		cap.height *= BODY_SCALE
+		col.shape = cap
+		col.position.y = cap.height * 0.5
+	visual.scale = Vector3.ONE * BODY_SCALE
 	floor_max_angle = deg_to_rad(50.0)
 	collision_mask = MOVE_MASK
 	if def == null:
@@ -344,10 +357,10 @@ func _move(dt: float) -> void:
 			velocity.y = -GLIDE_FALL_SPEED  # hold jump while falling = glide
 	if jump and not _jump_prev and stun_left <= 0.0 and _move_mult() > 0.3:
 		if on_floor:
-			velocity.y = def.jump_velocity
+			velocity.y = def.jump_velocity * JUMP_SCALE
 			sfx(&"super_jump", -3.0)
 		elif _air_jumps_left > 0:
-			velocity.y = def.jump_velocity * 0.75
+			velocity.y = def.jump_velocity * JUMP_SCALE * 0.75
 			_air_jumps_left -= 1
 			sfx(&"air_jump", -3.0)
 		elif def.web_swing and _web_cd <= 0.0:
@@ -375,7 +388,7 @@ func _move(dt: float) -> void:
 	elif stun_left > 0.0:
 		hv = hv.move_toward(Vector3.ZERO, GROUND_ACCEL * 0.25 * dt)
 	else:
-		hv = hv.move_toward(wish * def.move_speed * _move_mult(), (GROUND_ACCEL if on_floor else AIR_ACCEL) * dt)
+		hv = hv.move_toward(wish * def.move_speed * SPEED_SCALE * _move_mult(), (GROUND_ACCEL if on_floor else AIR_ACCEL) * dt)
 	velocity.x = hv.x
 	velocity.z = hv.z
 
@@ -493,6 +506,7 @@ func _do_cast(slot: int, aim: Vector3) -> void:
 		var effect := fx as AbilityEffect
 		effect.global_position = global_position
 		effect.global_rotation = Vector3(0.0, rotation.y, 0.0)
+		effect.scale = Vector3.ONE * BODY_SCALE
 		effect.start(self, ab, aim)
 
 

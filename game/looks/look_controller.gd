@@ -6,7 +6,7 @@ extends Node
 ## rain particles and (when the level exposes `lamp_positions`) a pool of OmniLight3D on the lamps nearest the camera.
 ## If the level has a `refresh_probes()` method it is called after every change (reflection probes re-capture).
 
-const ORDER: Array[String] = ["golden_snow", "snowy_day", "christmas_eve", "golden", "blue_hour", "noon", "overcast_wet", "night_rain"]
+const ORDER: Array[String] = ["christmas_eve", "golden_snow", "snowy_day", "golden", "blue_hour", "noon", "overcast_wet", "night_rain"]
 const LAMP_POOL := 48
 
 # pano = Poly Haven HDRI id (sun azimuth/elevation follow the HDRI), else a procedural sky from the colours.
@@ -28,11 +28,14 @@ const PRESETS := {
 		"glow": 0.45, "glow_thr": 1.5, "wet": 0.0, "rain": 0.0, "night": 0.0, "snow": 1.0, "snowfall": 0.55, "ssr": false, "auto_ev": false,
 		"ev_mult": 1.0, "ev_min": 50.0, "ev_max": 1600.0, "sat": 1.15, "contrast": 1.1,
 	},
+	# Default since v2: snowy cyberpunk Christmas night. Deep violet sky with a magenta horizon, coloured haze
+	# (volumetric on high/ultra), dimmer ambient so neon tubes, holograms, windows and string lights carry the
+	# image; slightly wet streets + SSR (high/ultra) reflect them. `neon` lights world/neon.
 	"christmas_eve": {
-		"pano": "", "az": 215.0, "el": 34.0, "sky_top": Color(0.02, 0.05, 0.2), "sky_hor": Color(0.32, 0.24, 0.45), "sky_ground": Color(0.12, 0.12, 0.2), "sky_energy": 1.0, "sun_color": Color(0.55, 0.68, 1.0), "sun_energy": 0.9, "sun_soft": 1.5,
-		"ambient": 2.3, "exposure": 1.55, "fog": 0.0026, "fog_color": Color(0.14, 0.18, 0.34), "vfog": 0.0,
-		"glow": 1.0, "glow_thr": 0.85, "wet": 0.0, "rain": 0.0, "night": 0.9, "snow": 1.0, "snowfall": 0.8, "ssr": false, "auto_ev": false,
-		"ev_mult": 1.0, "ev_min": 50.0, "ev_max": 800.0, "sat": 1.3, "contrast": 1.04,
+		"pano": "", "az": 215.0, "el": 34.0, "sky_top": Color(0.01, 0.012, 0.06), "sky_hor": Color(0.3, 0.07, 0.38), "sky_ground": Color(0.05, 0.04, 0.1), "sky_energy": 1.0, "sun_color": Color(0.45, 0.6, 1.0), "sun_energy": 0.7, "sun_soft": 1.5,
+		"ambient": 1.15, "exposure": 1.4, "fog": 0.0036, "fog_color": Color(0.24, 0.07, 0.32), "fog_sky": 0.6, "vfog": 0.012,
+		"glow": 1.25, "glow_thr": 0.8, "wet": 0.3, "rain": 0.0, "night": 1.0, "snow": 1.0, "snowfall": 0.8, "ssr": true, "auto_ev": false,
+		"ev_mult": 1.0, "ev_min": 50.0, "ev_max": 800.0, "sat": 1.32, "contrast": 1.12, "neon": 1.0,
 	},
 	"golden": {
 		"pano": "", "sky": "physical", "az": 250.0, "el": 16.0, "sun_color": Color(1.0, 0.88, 0.7), "sun_energy": 3.8,
@@ -69,7 +72,7 @@ const PRESETS := {
 }
 
 var level: Node3D
-var look := "golden_snow"
+var look := "christmas_eve"
 var env: Environment
 var sun: DirectionalLight3D
 var cam_attr: CameraAttributesPractical
@@ -105,7 +108,7 @@ func _ready() -> void:
 	_make_rain()
 	_make_snowfall()
 	_make_lights()
-	var want := "golden_snow" if level.has_method("get_city_meta") else "golden"
+	var want := "christmas_eve" if level.has_method("get_city_meta") else "golden"
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--look="):
 			want = a.substr(7)
@@ -184,7 +187,8 @@ func apply(name: String) -> void:
 	env.fog_density = p["fog"]
 	env.fog_light_color = p["fog_color"]
 	env.fog_sky_affect = float(p.get("fog_sky", 1.0))
-	env.volumetric_fog_enabled = float(p["vfog"]) > 0.0
+	var hq := Quality.current != "low"
+	env.volumetric_fog_enabled = float(p["vfog"]) > 0.0 and hq
 	env.volumetric_fog_density = p["vfog"]
 	env.volumetric_fog_albedo = p["fog_color"].lightened(0.3)
 	env.volumetric_fog_length = 120.0
@@ -193,7 +197,7 @@ func apply(name: String) -> void:
 	env.glow_intensity = p["glow"]
 	env.glow_hdr_threshold = p["glow_thr"]
 	env.glow_bloom = 0.03 if float(p["night"]) < 0.3 else 0.12
-	env.ssr_enabled = p["ssr"]
+	env.ssr_enabled = bool(p["ssr"]) and hq
 	env.ssr_max_steps = 96
 	env.ssr_fade_in = 0.15
 	env.ssr_fade_out = 2.0
@@ -219,6 +223,7 @@ func apply(name: String) -> void:
 	RenderingServer.global_shader_parameter_set("rain", float(p["rain"]))
 	RenderingServer.global_shader_parameter_set("night", float(p["night"]))
 	RenderingServer.global_shader_parameter_set("snow", float(p.get("snow", 0.0)))
+	RenderingServer.global_shader_parameter_set("neon", float(p.get("neon", 0.0)))
 	var sf := float(p.get("snowfall", 0.0))
 	_snowfall.emitting = sf > 0.02
 	_snowfall.amount_ratio = clampf(sf, 0.05, 1.0)
@@ -232,6 +237,14 @@ func apply(name: String) -> void:
 	if level.has_method("refresh_probes"):
 		level.call_deferred("refresh_probes")
 	print("[look] %s" % name)
+
+
+## Lamp colour: matches neon_lamp() in looks/lamp_pool.gdshader / lamp_halo.gdshader (keep in sync).
+func lamp_color(p: Vector3) -> Color:
+	var warm := Color(1.0, 0.82, 0.55)
+	var n := posmod(int(floor(p.x * 0.37) + floor(p.z * 0.53)), 4)
+	var c := Color(0.1, 0.85, 1.0) if n == 2 else (Color(1.0, 0.15, 0.75) if n == 3 else warm)
+	return warm.lerp(c, float(PRESETS[look].get("neon", 0.0)))
 
 
 func _process(delta: float) -> void:
@@ -368,6 +381,7 @@ func _update_lamp_lights(cp: Vector3) -> void:
 	for i in pos.size():
 		if d2[i] <= thr and k < LAMP_POOL:
 			_lights[k].global_position = pos[i]
+			_lights[k].light_color = lamp_color(pos[i])
 			_lights[k].visible = true
 			k += 1
 	while k < LAMP_POOL:

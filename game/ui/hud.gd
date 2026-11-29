@@ -71,6 +71,9 @@ var _alive := true
 var _last_respawn := -1
 
 
+var _minimap: HudMinimap
+
+
 func _ready() -> void:
 	layer = 10
 	_build()
@@ -226,9 +229,14 @@ func _build() -> void:
 	_code_lbl = UiKit.label("", 22, UiKit.GOLD)
 	ch.add_child(_code_lbl)
 	_code_panel.add_child(ch)
-	_place(_code_panel, Control.PRESET_TOP_LEFT, Vector2(36, 30))
+	_place(_code_panel, Control.PRESET_TOP_LEFT, Vector2(36, 30 + HudMinimap.SIZE + 18))
 	_code_panel.visible = false
 	_root.add_child(_code_panel)
+
+	_minimap = HudMinimap.new()
+	_minimap.name = "Minimap"
+	_place(_minimap, Control.PRESET_TOP_LEFT, Vector2(36, 30))
+	_root.add_child(_minimap)
 
 	_respawn = UiKit.title("", 64)
 	_respawn.set_anchors_preset(Control.PRESET_CENTER)

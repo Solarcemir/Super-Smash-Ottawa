@@ -67,6 +67,10 @@ snow={
 "type": "float",
 "value": 0.0
 }
+neon={
+"type": "float",
+"value": 0.0
+}
 
 [layer_names]
 

@@ -51,6 +51,7 @@ or changes an asset. Categories: **Original (jam)** / **Pre-jam (team)** / **Thi
 | Fighters santa, tungtung, cena, trump, kim, jensen, dummy: specs `factory/characters/specs/*.py`, models + portraits `game/fighters/roster/<id>/`, abilities `<id>_fx.gd` + `character.tres` | Original (procedural) + AI-generated code | written with Claude (Anthropic) on the CC0 Quaternius skeleton; public figures are stylised satirical caricatures, no logos |
 | NPC brawlers + Carney guard (`game/npc/npc_brain.gd`, spawner in `game/modes/session.gd`), roster tests (`game/fighters/core/test/roster_tests.*`), charkit `head_box`/`hair_cap` | Original (jam) + AI-generated code | written with Claude (Anthropic) |
 | Realistic look pass: `golden_snow` look (`game/looks/`), PBR character materials (`game/fighters/core/toon.gd`), charkit realistic mode, park forestry (`game/world/christmas/forestry.gd`, reuses the forest level's Poly Haven CC0 firs/pines/grass listed above), sharper upscaling (`game/signal/`) | Original (jam) + AI-generated code | written with Claude (Anthropic); no new third-party files |
+| v2: HUD minimap (`game/ui/widgets/hud_minimap.*`), neon city layer (`game/world/neon/`: tubes, procedural holographic billboards, no logos/text), neon street-lamp colours, snowy-night default look, bigger fighters | Original (jam) + AI-generated code | written with Claude (Anthropic); procedural, no third-party assets |
 
 Characters based on public figures are satirical caricatures; characters owned by others (if kept) are
 fan parodies and declared here with their owners.

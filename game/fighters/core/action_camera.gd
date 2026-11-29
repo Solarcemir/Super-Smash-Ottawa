@@ -5,10 +5,10 @@ extends Node3D
 ## Lives next to the fighter (not as a child) and follows its interpolated transform.
 ## Input arrives through handle_input() (the session forwards events; the feed's SubViewport gets none).
 
-const MIN_DIST := 2.0
-const MAX_DIST := 16.0
-const SHOULDER := Vector3(0.6, 1.75, 0.0)
-const HEAD_HEIGHT := 1.6
+const MIN_DIST := 2.0 * Fighter.BODY_SCALE
+const MAX_DIST := 16.0 * Fighter.BODY_SCALE
+const SHOULDER := Vector3(0.6, 1.75, 0.0) * Fighter.BODY_SCALE
+const HEAD_HEIGHT := 1.6 * Fighter.BODY_SCALE
 const SENSITIVITY := 0.0025
 const WORLD_STATIC := 1
 const AIM_MASK := (1 << 0) | (1 << 2) | (1 << 4)  ## world_static, player, npc
@@ -16,11 +16,11 @@ const AIM_MASK := (1 << 0) | (1 << 2) | (1 << 4)  ## world_static, player, npc
 var target: Fighter
 var yaw := 0.0
 var pitch := deg_to_rad(-14.0)
-var distance := 4.8
+var distance := 4.8 * 1.3  ## closer than BODY_SCALE so the bigger fighters also read bigger on screen
 var first_person := false
 var camera: Camera3D
 
-var _dist_smooth := 4.8
+var _dist_smooth := 4.8 * 1.3
 var _trauma := 0.0
 var _t := 0.0
 
