@@ -1,6 +1,12 @@
 """Kim Jong-un — stylised satirical caricature: black high-collar suit, round face, short black hair,
 firework-red pin. Owner: Part B (first version built by Part A's Claude while B was offline; edit freely)."""
+import os
+import sys
+
 from mathutils import Vector
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _bulk import fatten, front_point  # noqa: E402
 
 SKIN = (0.97, 0.83, 0.71)
 SUIT = (0.1, 0.1, 0.11)
@@ -11,22 +17,23 @@ GOLD = (1.0, 0.8, 0.3)
 
 def build(kit):
     kit.scale_head(1.32)
+    fatten(kit, girth=1.45, belly=0.0, limbs=1.4, chest=1.3)
     kit.paint_body({"head": SKIN, "neck": SUIT, "chest": SUIT, "torso": SUIT, "hips": SUIT, "upper_arm": SUIT,
                     "forearm": SUIT, "hand": SKIN, "thigh": SUIT, "shin": SUIT, "foot": (0.03, 0.03, 0.03)})
     f, r = kit.forward, kit.right
     kit.shell(["chest", "torso", "hips", "upper_arm", "forearm"], SUIT, offset=0.035, name="suit")
     # Belly, high collar, buttons, red pin.
     mid = kit.bone_head("DEF-spine.001")
-    kit.add_part(kit.prim("sphere", mid + f * 0.05 + Vector((0, 0, 0.05)), (0.21, 0.2, 0.24), name="belly"), "DEF-spine.001",
-                 kit.mat("kim_suit2", SUIT))
     kit.add_part(kit.prim("torus", kit.bone_head("DEF-neck") + Vector((0, 0, 0.03)), (0.09, 0.085, 0.45), name="collar"), "DEF-neck",
                  kit.mat("kim_collar", SUIT))
+    kit.add_part(kit.prim("sphere", front_point(kit, mid.z + 0.02, out=-0.12), (0.29, 0.27, 0.3), name="belly"), "DEF-spine.001",
+                 kit.mat("kim_suit2", SUIT))
     chest = kit.bone_head("DEF-spine.003")
     gold = kit.mat("glow_kim_gold", GOLD, emission=0.3)
     for i in range(4):
-        kit.add_part(kit.prim("sphere", chest + f * (0.17 if i < 2 else 0.23) + Vector((0, 0, 0.08 - i * 0.12)), (0.015, 0.015, 0.015),
+        kit.add_part(kit.prim("sphere", front_point(kit, chest.z + 0.08 - i * 0.12, out=(0.04 if i < 2 else 0.17)), (0.017, 0.017, 0.017),
                               segments=8, name="button"), "DEF-spine.003" if i < 2 else "DEF-spine.001", gold)
-    kit.add_part(kit.prim("sphere", chest + r * 0.1 + f * 0.16 + Vector((0, 0, 0.1)), (0.022, 0.012, 0.022), segments=10, name="pin"),
+    kit.add_part(kit.prim("sphere", front_point(kit, chest.z + 0.1, side=0.1, out=0.04), (0.022, 0.012, 0.022), segments=10, name="pin"),
                  "DEF-spine.003", kit.mat("glow_kim_red", RED, emission=0.8))
     # Face (heights: see kit.head_box): dark eyes, flat brows, small smile.
     kit.anime_eyes(iris=(0.2, 0.12, 0.08), size=0.026, spacing=0.05, height=1.35)
