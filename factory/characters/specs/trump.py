@@ -31,15 +31,18 @@ def build(kit):
                      kit.mat("trump_lapel", NAVY))
     # The tie, well past the belt.
     mid = kit.bone_head("DEF-spine.001")
-    kit.add_part(kit.prim("sphere", front_point(kit, mid.z + 0.03, out=-0.12), (0.27, 0.26, 0.29), name="belly"), "DEF-spine.001",
+    sc = front_point(kit, mid.z + 0.03, out=-0.12)   # belly centre; the tie follows its surface
+    kit.add_part(kit.prim("sphere", sc, (0.27, 0.26, 0.29), name="belly"), "DEF-spine.001",
                  kit.mat("trump_jacket2", NAVY))
     knot = front_point(kit, chest.z + 0.13, out=0.02)
     tie = kit.mat("trump_tie", RED)
     kit.add_part(kit.prim("sphere", knot, (0.028, 0.016, 0.028), segments=10, name="tie_knot"), "DEF-spine.003", tie)
-    belly = front_point(kit, mid.z + 0.03, out=0.17)
-    tip = belly + Vector((0, 0, -0.3)) - kit.forward * 0.02
-    kit.add_part(kit.limb(knot, belly, 0.032, name="tie"), "DEF-spine.003", tie)   # over the belly...
-    kit.add_part(kit.limb(belly, tip, 0.034, name="tie_low"), "DEF-spine.001", tie)  # ...and well past the belt
+    upper = sc + f * 0.2 + Vector((0, 0, 0.2))
+    front = sc + f * 0.285
+    low = sc + f * 0.2 + Vector((0, 0, -0.24))
+    kit.add_part(kit.limb(knot, upper, 0.03, name="tie"), "DEF-spine.003", tie)
+    kit.add_part(kit.limb(upper, front, 0.033, name="tie_mid"), "DEF-spine.001", tie)
+    kit.add_part(kit.limb(front, low, 0.035, name="tie_low"), "DEF-spine.001", tie)   # well past the belt
     kit.add_part(kit.prim("sphere", front_point(kit, chest.z + 0.08, side=0.11, out=0.035), (0.018, 0.01, 0.018), segments=8, name="pin"),
                  "DEF-spine.003", kit.mat("glow_trump_gold", GOLD, emission=0.5))
     # Face (heights: see kit.head_box): small blue eyes, pale brows, pursed mouth.

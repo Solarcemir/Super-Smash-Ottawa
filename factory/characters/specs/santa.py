@@ -33,7 +33,7 @@ def build(kit):
     kit.add_part(kit.prim("sphere", bc, (0.31, 0.29, 0.31), name="belly"), "DEF-spine.001", suit)
     kit.add_part(kit.prim("torus", bc + Vector((0, 0, belt_z - bz)), (0.3, 0.285, 0.26), segments=32, name="belt"), "DEF-spine.001",
                  kit.mat("santa_belt", BLACK, roughness=0.3))
-    kit.add_part(kit.prim("cube", bc + Vector((0, 0, belt_z - bz)) + f * 0.31, (0.08, 0.018, 0.06), name="buckle"), "DEF-spine.001",
+    kit.add_part(kit.prim("cube", bc + Vector((0, 0, belt_z - bz)) + f * 0.375, (0.08, 0.018, 0.06), name="buckle"), "DEF-spine.001",
                  kit.mat("glow_santa_gold", GOLD, emission=0.4))
     hips = kit.bone_head("DEF-hips")
     band(kit, hips.z - 0.09, 0.09, fur, "DEF-hips", pad=0.04, name="hem")
