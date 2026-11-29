@@ -99,6 +99,7 @@ func _ready() -> void:
 	if args.has("dummy") and (not Net.is_online() or multiplayer.is_server()):
 		_spawn_dummy(str(args["dummy"]))
 	_spawn_vehicle_pads()  # every peer builds the same pads (deterministic); the host decides who rides
+	ChristmasProps.scatter(world_root, _spawns[0].origin)  # giant presents, candy canes, ornaments... (same seed everywhere)
 	if not Net.is_online() or multiplayer.is_server():
 		_spawn_npcs(args)
 
@@ -480,7 +481,9 @@ func _rpc_cheat(who: String, fighter_name: String) -> void:
 # ---------------------------------------------------------------- vehicles by Parliament (fighters/core/vehicles)
 
 const PAD_LAYOUT := [["tank", Vector3(-14, 0, 22)], ["tank", Vector3(14, 0, 22)], ["heli", Vector3(-26, 0, 40)],
-	["heli", Vector3(26, 0, 40)], ["plane", Vector3(-24, 0, 70)], ["plane", Vector3(24, 0, 70)]]
+	["heli", Vector3(26, 0, 40)], ["plane", Vector3(-24, 0, 70)], ["plane", Vector3(24, 0, 70)],
+	["trex", Vector3(-48, 0, 30)], ["trex", Vector3(48, 0, 30)], ["ptero", Vector3(-40, 0, 58)], ["ptero", Vector3(40, 0, 58)],
+	["bronto", Vector3(0, 0, -8)]]
 var pads: Array[Dictionary] = []   ## {node, kind, home: Transform3D, rider: fighter name or ""}
 
 
@@ -572,7 +575,8 @@ func _rpc_vehicle(fighter_name: String, pad: int, entering: bool, xf: Transform3
 				f.reset_physics_interpolation()
 			f.set_vehicle(str(pads[pad]["kind"]), pad)
 		if f == local_fighter and camera:
-			camera.distance = 12.0 if str(pads[pad]["kind"]) == "tank" else 15.0
+			var kspec: Dictionary = VehicleKit.SPEC[str(pads[pad]["kind"])]
+			camera.distance = float(kspec.get("cam", 12.0 if str(pads[pad]["kind"]) == "tank" else 15.0))
 	else:
 		pads[pad]["rider"] = ""
 		var p := xf.origin
@@ -722,6 +726,10 @@ func _on_damaged(amount: float, info: HitInfo, victim: Fighter) -> void:
 	var attacker := world_root.get_node_or_null(NodePath(info.attacker_name)) as Fighter
 	if victim == local_fighter and combat_overlay:
 		combat_overlay.on_local_hit(attacker, amount)
+	if amount >= 1.0:  # MMO-style floating damage numbers
+		var big := amount >= 60.0
+		Fx.text_pop(world_root, victim.global_position + Vector3(randf_range(-0.6, 0.6), 2.6, randf_range(-0.6, 0.6)),
+			"-%d" % int(amount), Color(1.0, 0.35, 0.2) if big else Color(1.0, 0.9, 0.4), 70 if big else 50, 0.7)
 	if attacker:
 		attacker.add_hitstop(0.06)
 	if camera == null:

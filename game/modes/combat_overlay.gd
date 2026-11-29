@@ -88,6 +88,28 @@ func _draw() -> void:
 			var p := c + dir * (r + 70.0 * scale_k) - Vector2(18, -8) * scale_k
 			draw_string_outline(_font, p, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, int(22 * scale_k), 4, Color(0, 0, 0, alpha))
 			draw_string(_font, p, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, int(22 * scale_k), Color(1, 1, 1, alpha))
+	# Nameplates + HP bars over heads (MMO style), for fighters on screen within 70 m.
+	for n in get_tree().get_nodes_in_group("fighter"):
+		var f := n as Fighter
+		if f == null or f == me or f.ko or f.has_status("invisible"):
+			continue
+		var head := f.global_position + Vector3.UP * (6.5 if f.vehicle == "bronto" else (4.2 if f.vehicle != "" else 2.7 * Fighter.SIZE))
+		var dist := head.distance_to(cam.global_position)
+		if dist > 70.0 or cam.is_position_behind(head):
+			continue
+		var sp := cam.unproject_position(head)
+		var k := clampf(1.3 - dist / 70.0, 0.55, 1.0) * scale_k
+		var w := 110.0 * k
+		var h := 10.0 * k
+		var frac := clampf(f.hp / maxf(f.def.max_hp, 1.0), 0.0, 1.0)
+		var bar := Rect2(sp - Vector2(w * 0.5, 0), Vector2(w, h))
+		draw_rect(bar.grow(2.0), Color(0, 0, 0, 0.6))
+		draw_rect(Rect2(bar.position, Vector2(w * frac, h)), Color(1.0 - frac, 0.25 + 0.65 * frac, 0.2).lerp(f.def.aura_color, 0.25))
+		var label := f.def.display_name + (" (NPC)" if f.is_npc else "")
+		var fs := int(18 * k)
+		var tw := _font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		draw_string_outline(_font, sp + Vector2(-tw * 0.5, -6 * k), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, Color(0, 0, 0, 0.85))
+		draw_string(_font, sp + Vector2(-tw * 0.5, -6 * k), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(f.def.aura_color.lightened(0.35), 1.0))
 	# Hit direction wedges.
 	for h in _hits:
 		var k := float(h["t"]) / HIT_TIME

@@ -12,13 +12,29 @@ const SPEC := {
 	"tank": {"speed": 16.0, "label": "TANK"},
 	"heli": {"speed": 24.0, "label": "HELICOPTER"},
 	"plane": {"speed": 42.0, "label": "PLANE"},
+	"trex": {"speed": 21.0, "label": "T-REX", "cam": 13.0},
+	"ptero": {"speed": 28.0, "label": "PTERODACTYL", "cam": 14.0},
+	"bronto": {"speed": 10.0, "label": "GIANT BRONTOSAURUS", "cam": 26.0},
 }
 const WEAPONS := {
 	"tank": [["tank_cannon", "Cannon", 1.2, 95.0, 28.0], ["tank_mg", "Machine Gun", 0.12, 9.0, 3.0]],
 	"heli": [["heli_rockets", "Rockets", 0.7, 45.0, 18.0], ["heli_minigun", "Minigun", 0.09, 7.0, 2.0]],
 	"plane": [["plane_missiles", "Homing Missiles", 1.0, 60.0, 22.0], ["plane_bomb", "Bomb", 2.5, 160.0, 35.0]],
+	"trex": [["trex_bite", "Chomp", 0.6, 90.0, 30.0], ["trex_roar", "Roar", 6.0, 40.0, 26.0]],
+	"ptero": [["ptero_eggs", "Ornament Eggs", 0.5, 55.0, 18.0], ["ptero_screech", "Screech", 5.0, 30.0, 22.0]],
+	"bronto": [["bronto_stomp", "Mega Stomp", 1.6, 120.0, 38.0], ["bronto_tail", "Tail Whip", 3.0, 90.0, 45.0]],
 }
 static var _abs: Dictionary = {}
+## Mounts: the rider stays visible, crouched on the saddle (offset from the fighter origin).
+const SADDLE := {"trex": Vector3(0, 4.7, 0.3), "ptero": Vector3(0, 2.1, 0.2), "bronto": Vector3(0, 9.75, -1.8)}
+
+
+static func is_mount(kind: String) -> bool:
+	return SADDLE.has(kind)
+
+
+static func saddle(kind: String) -> Vector3:
+	return SADDLE.get(kind, Vector3.ZERO)
 
 
 ## LMB (slot 0) / Q (slot 1) weapon of a vehicle.
@@ -67,6 +83,8 @@ static func _cyl(parent: Node3D, pos: Vector3, r: float, h: float, col: Color, r
 
 ## The vehicle model (faces -Z like fighters). Rotors spin by themselves.
 static func build(kind: String) -> Node3D:
+	if kind in ["trex", "ptero", "bronto"]:
+		return DinoKit.make(kind)
 	var root := Node3D.new()
 	root.name = "VehicleMesh"
 	match kind:

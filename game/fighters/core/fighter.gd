@@ -122,8 +122,8 @@ func _tick_statuses(dt: float) -> void:
 		_ice = null
 	var target_scale := 2.6 if has_status("giant") else 1.0
 	visual.scale = visual.scale.lerp(Vector3.ONE * target_scale, clampf(dt * 6.0, 0.0, 1.0))
-	if vehicle != "":
-		visual.visible = false
+	if vehicle != "" and not VehicleKit.is_mount(vehicle):
+		visual.visible = false  # inside a tank / heli / plane
 	elif not is_local():
 		visual.visible = not has_status("invisible")
 	if has_status("zap") and randf() < dt * 8.0:
@@ -424,7 +424,8 @@ func set_vehicle(kind: String, pad: int) -> void:
 	if _vehicle_mesh:
 		_vehicle_mesh.queue_free()
 		_vehicle_mesh = null
-	visual.visible = kind == ""
+	visual.visible = kind == "" or VehicleKit.is_mount(kind)  # dinosaurs: you ride on top
+	visual.position = VehicleKit.saddle(kind)
 	if kind != "":
 		_vehicle_mesh = VehicleKit.build(kind)
 		add_child(_vehicle_mesh)
@@ -444,16 +445,18 @@ func _move_vehicle(dt: float) -> void:
 	if wish.length() > 1.0:
 		wish = wish.normalized()
 	match vehicle:
-		"tank":
+		"tank", "trex", "bronto":
 			if not is_on_floor():
 				velocity.y -= GRAVITY * dt
+			elif vehicle == "trex" and up:
+				velocity.y = 16.0  # the T-rex can jump
 			var hv := Vector3(velocity.x, 0.0, velocity.z).move_toward(wish * speed * _move_mult(), 30.0 * dt)
 			velocity.x = hv.x
 			velocity.z = hv.z
 			if hv.length() > 0.5:
 				rotation.y = lerp_angle(rotation.y, atan2(-hv.x, -hv.z), clampf(3.0 * dt, 0.0, 1.0))
 			_step_up(dt)
-		"heli":
+		"heli", "ptero":
 			var hv := Vector3(velocity.x, 0.0, velocity.z).move_toward(wish * speed * _move_mult(), 25.0 * dt)
 			velocity.x = hv.x
 			velocity.z = hv.z

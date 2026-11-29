@@ -8,7 +8,8 @@ extends RefCounted
 ## No load freeze: placements are cached on disk (user://cache/forestry_<key>.bin; deterministic, so the
 ## first run computes and saves them) and the instance groups are created a few per frame, nearest first.
 
-const CACHE_VERSION := 3
+const CACHE_VERSION := 4
+const HUB_CLEAR := 110.0  ## no trees/grass this close to the Parliament lawn (spawn, vehicles, dinosaurs)
 const CELL := 48.0        ## grass cells
 const TREE_CELL := 64.0   ## tree cells: bigger than the forest's 32 m = fewer instance groups
 const TREE_FAR_BEGIN := 75.0  ## near LOD within this of the cell centre (covers standing anywhere in the cell)
@@ -44,6 +45,11 @@ static func attach(level: Node3D) -> void:
 	var cached := _load(cache_path)
 	var fresh := {}
 	var blocked := {}
+	var hub := Vector2(INF, INF)
+	var lm := level.find_child("Landmarks", true, false)
+	var cb := lm.get_node_or_null(NodePath("Centre Block".validate_node_name())) as Node3D if lm else null
+	if cb:
+		hub = Vector2(cb.global_position.x, cb.global_position.z + 80.0)  # the lawn in front of the Centre Block
 	var jobs: Array = []  # [spec, variants, far_variants, cells]
 	var snowed := {}
 	for spec0: Dictionary in Species.build(Species.load_catalog()):
@@ -69,7 +75,7 @@ static func attach(level: Node3D) -> void:
 		if cells.is_empty():
 			if blocked.is_empty():
 				blocked = _building_grid(d)
-			cells = await _place(d, spec, PLAN[nm], blocked, variants.size(), tree)
+			cells = await _place(d, spec, PLAN[nm], blocked, variants.size(), tree, hub)
 			fresh[nm] = cells
 		jobs.append([spec, variants, far_variants, cells])
 	if not fresh.is_empty():
@@ -145,7 +151,7 @@ static func _save(path: String, data: Dictionary) -> void:
 
 
 ## Deterministic placement: {cell Vector2i: [[Transform3D] per variant]}. Yields every few parks.
-static func _place(d: CityData, spec: Dictionary, plan: Array, blocked: Dictionary, n_variants: int, tree: SceneTree) -> Dictionary:
+static func _place(d: CityData, spec: Dictionary, plan: Array, blocked: Dictionary, n_variants: int, tree: SceneTree, hub: Vector2) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(String(spec.get("name", "x"))) + 77
 	var nz := FastNoiseLite.new()
@@ -180,6 +186,8 @@ static func _place(d: CityData, spec: Dictionary, plan: Array, blocked: Dictiona
 			if nz.get_noise_2d(x, z) < thr:  # cheap test first: patches / groves
 				continue
 			var pt := Vector2(x, z)
+			if pt.distance_to(hub) < HUB_CLEAR:
+				continue
 			if not Geometry2D.is_point_in_polygon(pt, poly) or _in_building(pt, blocked, is_tree):
 				continue
 			if is_tree:
