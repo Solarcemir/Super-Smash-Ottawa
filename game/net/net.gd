@@ -19,7 +19,7 @@ const SESSION_SCENE := "res://modes/session.tscn"
 const UPNP_DESC := "SuperSmashSanta"
 ## Bump when any @rpc signature changes: peers with a different protocol are refused with a clear message
 ## (otherwise Godot only logs "rpc node checksum failed" and the game desyncs).
-const PROTOCOL := 7
+const PROTOCOL := 8
 const NAME_MAX := 20
 
 var players: Dictionary = {}           ## peer_id -> {"name": String, "character_id": String, "ready": bool}

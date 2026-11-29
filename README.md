@@ -72,8 +72,13 @@ Q bomb). Half damage inside; a KO sends the vehicle back to its pad. NPCs ride t
 Q tail whip). Giant presents (jump on them), candy canes, ornaments and snowmen fill Parliament Hill.
 
 **Match settings** (host, in the character select): duration (2-10 min or endless), mode (free for all or
-**teams** — red/blue auto-balanced, no friendly fire, NPCs split too, Carney fights everyone), NPC
-fighters. On screen: arrows to the nearest enemies, a red wedge towards whoever hits you, nameplates with
+**teams** — every player picks a side with *< RED TEAM* / *BLUE TEAM >*, no friendly fire, Carney fights
+everyone), NPC fighters (click an NPC: off -> red -> blue). Only one NPC per team may ride a vehicle or
+dinosaur, and only after the first minute.
+
+**The ending** (~15 s, Esc skips): the winners make it inside Parliament (a Christmas House of Commons)
+where the real Santa Claus is waiting... until he pulls off his head. Losers get their own (very bad)
+Christmas. Preview: `-- --session --cinematic=win` or `--cinematic=lose`. On screen: arrows to the nearest enemies, a red wedge towards whoever hits you, nameplates with
 HP bars, damage numbers and a crosshair that turns red over an enemy.
 
 Damage raises your percent; the higher it is, the further hits launch you (Smash-style). You are KO'd at

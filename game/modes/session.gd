@@ -214,6 +214,7 @@ var _demo_t := 0.0
 var _nuke_demo_t := 0.0
 var _veh_demo_t := 0.0
 var _say_t := 0.0
+var _cine_t := 0.0
 var _said := false
 var _report_t := 0.0
 
@@ -294,6 +295,13 @@ func _debug_tools(dt: float) -> void:
 		if _say_t > 2.0:
 			_said = true
 			send_chat(str(_user_args()["say"]))
+	var cine := str(_user_args().get("cinematic", ""))
+	if local_fighter and cine != "" and not _ended:  # test: --cinematic=win|lose plays the ending 3 s in
+		_cine_t += dt
+		if _cine_t > 3.0:
+			_ended = true
+			_rpc_end_match([], {"winner_team": -1, "winner_peers": [multiplayer.get_unique_id()] if cine == "win" else [],
+				"winner_name": "TEAM GRINCH"})
 	if local_fighter and "--demo-nuke" in OS.get_cmdline_user_args():  # demo/test: nuke 60 m ahead 3 s after spawn
 		_nuke_demo_t += dt
 		if _nuke_demo_t > 3.0 and _nuke_demo_t < 3.1:
@@ -728,7 +736,7 @@ func _tick_clock(dt: float) -> void:
 			var f: Fighter = fighters.get(pid)
 			results.append({"peer_id": pid, "name": str(pinfo.get("name", Net.local_name)),
 				"character_id": String(f.def.id) if f else "", "kos": int(e.get("kos", 0)), "falls": int(e.get("deaths", 0))})
-		_to_loaded(&"_rpc_end_match", [results])
+		_to_loaded(&"_rpc_end_match", [results, _outcome()])
 
 
 @rpc("authority", "call_local", "unreliable_ordered")
@@ -738,7 +746,7 @@ func _rpc_clock(t: float) -> void:
 
 
 @rpc("authority", "call_local", "reliable")
-func _rpc_end_match(results: Array) -> void:
+func _rpc_end_match(results: Array, outcome: Dictionary) -> void:
 	print("[session] match over: %s" % [results])
 	UiKit.last_results = {"scores": results}
 	# Freeze the arena and stop streaming state, so no packet arrives for a fighter that no longer exists.
@@ -755,9 +763,66 @@ func _rpc_end_match(results: Array) -> void:
 	Sfx.play(&"crowd_cheer")
 	Music.play(&"music_menu", 1.5)
 	await get_tree().create_timer(1.6).timeout
+	await _play_ending(outcome)  # ~15 s inside Parliament (modes/end_cinematic.gd); Esc skips
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var next := UiKit.RESULTS if ResourceLoader.exists(UiKit.RESULTS) else "res://modes/launcher.tscn"
 	get_tree().change_scene_to_file(next)
+
+
+## Host: who won. Teams: most KOs per team (a tie = everyone celebrates). Free for all: the top scorer(s).
+func _outcome() -> Dictionary:
+	var best := -1
+	var best_name := "THE NPCs"
+	for k in scores:
+		var e: Dictionary = scores[k]
+		if int(e.get("kos", 0)) > best:
+			best = int(e.get("kos", 0))
+			best_name = str(e.get("display", "?"))
+	if bool(Net.match_settings.get("teams", false)):
+		var tk := [0, 0]
+		for k in scores:
+			var f := world_root.get_node_or_null(NodePath(str(k))) as Fighter
+			if f and f.team >= 0:
+				tk[f.team] += int((scores[k] as Dictionary).get("kos", 0))
+		return {"winner_team": -3 if tk[0] == tk[1] else (0 if tk[0] > tk[1] else 1), "team_kos": tk}
+	var winners: Array = []
+	for k in scores:
+		var e: Dictionary = scores[k]
+		if not bool(e.get("npc", false)) and int(e.get("kos", 0)) == best:
+			winners.append(int(e.get("peer", 1)))
+	return {"winner_team": -1, "winner_peers": winners, "winner_name": best_name}
+
+
+## Every peer: play its own ending (win or lose) with its fighter and allies as the cast.
+func _play_ending(outcome: Dictionary) -> void:
+	var wt := int(outcome.get("winner_team", -1))
+	var my_team := local_fighter.team if local_fighter else -1
+	var win := false
+	if wt == -3:
+		win = true
+	elif wt >= 0:
+		win = my_team == wt
+	else:
+		win = (outcome.get("winner_peers", []) as Array).has(multiplayer.get_unique_id())
+	var cast: Array[String] = []
+	if local_fighter:
+		cast.append(String(local_fighter.def.id))
+		for k in fighters:
+			var f: Fighter = fighters[k]
+			if cast.size() < 4 and f != local_fighter and local_fighter.is_ally(f) and not cast.has(String(f.def.id)):
+				cast.append(String(f.def.id))
+	if cast.is_empty():
+		cast.append("santa")
+	var team_name := func(t: int) -> String: return "TEAM RED" if t == 0 else "TEAM BLUE"
+	var title := ""
+	if wt >= 0 or wt == -3:
+		title = team_name.call(my_team) if win else team_name.call(1 - maxi(my_team, 0))
+	else:
+		title = (local_fighter.def.display_name.to_upper() if local_fighter else "YOU") if win else str(outcome.get("winner_name", "THE NPCs"))
+	var cin := EndCinematic.new()
+	add_child(cin)
+	cin.play(self, win, cast, title)
+	await cin.finished
 
 
 ## Impact feel on every peer: hitstop for the attacker, camera shake for whoever is involved locally.
