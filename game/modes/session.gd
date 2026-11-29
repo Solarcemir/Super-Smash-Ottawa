@@ -164,7 +164,7 @@ func _on_peer_loaded(pid: int) -> void:
 				_rpc_team.rpc_id(pid, String(f.name), f.team)
 	_to_loaded(&"_rpc_spawn", [pid, Net.character_of(pid), _spawns[fighters.size() % _spawns.size()]])
 	if fighters.has(pid):
-		_host_assign_team(fighters[pid])
+		_host_assign_team(fighters[pid], Net.team_of(pid))
 	if Net.is_online() and pid != 1:
 		_sync_scores.rpc_id(pid, scores)
 
@@ -241,6 +241,7 @@ func _physics_process(dt: float) -> void:
 	_debug_tools(dt)
 	if Net.is_online() and not multiplayer.is_server():
 		return
+	match_elapsed += dt
 	_tick_clock(dt)
 	for pid in fighters:
 		var f: Fighter = fighters[pid]
@@ -383,11 +384,12 @@ func _spawn_npcs(args: Dictionary) -> void:
 	pool.shuffle()
 	for i in mini(random_count, pool.size()):
 		picks.append(pool[i])
+	var npc_team: Dictionary = ms.get("npc_team", {})
 	for i in mini(picks.size(), MAX_NPCS):
-		_spawn_npc(CARNEY_KEY - 1 - i, picks[i], _spawns[(i + 4) % _spawns.size()])  # near the players (start ring)
+		_spawn_npc(CARNEY_KEY - 1 - i, picks[i], _spawns[(i + 4) % _spawns.size()], int(npc_team.get(picks[i], -1)))
 
 
-func _spawn_npc(key: int, char_id: String, xf: Transform3D) -> void:
+func _spawn_npc(key: int, char_id: String, xf: Transform3D, team_pick := -1) -> void:
 	_rpc_spawn_npc(key, char_id, xf)
 	for pid in Net.players:
 		if pid != 1 and Net.is_loaded(pid):
@@ -396,7 +398,7 @@ func _spawn_npc(key: int, char_id: String, xf: Transform3D) -> void:
 	if f == null:
 		return
 	if char_id != "carney":  # Carney guards Parliament against everyone
-		_host_assign_team(f)
+		_host_assign_team(f, team_pick)
 	var brain := NpcBrain.new()
 	brain.name = "Brain"
 	brain.fighter = f
@@ -432,15 +434,20 @@ func _rpc_spawn_npc(key: int, char_id: String, xf: Transform3D) -> void:
 
 # ---------------------------------------------------------------- teams (host balances; no friendly fire in Fighter.apply_hit)
 
-func _host_assign_team(f: Fighter) -> void:
+## want: 0 / 1 = the team picked in the character select (players: left / right; NPCs: the host's pick);
+## anything else = put it on the smaller team.
+func _host_assign_team(f: Fighter, want := -1) -> void:
 	if not bool(Net.match_settings.get("teams", false)) or f == null:
 		return
-	var counts := [0, 0]
-	for k in fighters:
-		var o: Fighter = fighters[k]
-		if o != f and o.team >= 0:
-			counts[o.team] += 1
-	_to_loaded(&"_rpc_team", [String(f.name), 0 if counts[0] <= counts[1] else 1])
+	var t := want
+	if t != 0 and t != 1:
+		var counts := [0, 0]
+		for k in fighters:
+			var o: Fighter = fighters[k]
+			if o != f and o.team >= 0:
+				counts[o.team] += 1
+		t = 0 if counts[0] <= counts[1] else 1
+	_to_loaded(&"_rpc_team", [String(f.name), t])
 
 
 @rpc("authority", "call_local", "reliable")
@@ -666,6 +673,8 @@ func _color_of(fighter_name: String) -> Color:
 var hud: Node
 var combat_overlay: CombatOverlay
 var chat: ChatBox
+var match_elapsed := 0.0          ## host: seconds since the match started
+var npc_riders: Dictionary = {}    ## host: team -> the one NPC allowed to ride vehicles
 var _nuke_streak: Dictionary = {}  ## host: KOs since the last nuke, per fighter name
 var _skills_label: Label
 var pause_menu: PauseMenu

@@ -73,7 +73,7 @@ func _ready() -> void:
 	_preview_card = CharacterCard.new()
 	_preview_card.focus_mode = Control.FOCUS_NONE
 	_preview_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_preview_card.custom_minimum_size = Vector2(250, 280)
+	_preview_card.custom_minimum_size = Vector2(190, 210)  # smaller: the side panel also holds the match settings
 	top.add_child(_preview_card)
 	var info_col := VBoxContainer.new()
 	info_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -92,6 +92,20 @@ func _ready() -> void:
 	_players_box = VBoxContainer.new()
 	_players_box.add_theme_constant_override("separation", 6)
 	pv.add_child(_players_box)
+	_team_row = HBoxContainer.new()  # team mode: pick a side (left red / right blue)
+	_team_row.add_theme_constant_override("separation", 12)
+	pv.add_child(_team_row)
+	var red_btn := UiKit.button("<  RED TEAM", func() -> void: _pick_team(0), 200)
+	var blue_btn := UiKit.button("BLUE TEAM  >", func() -> void: _pick_team(1), 200)
+	red_btn.modulate = Color(1.0, 0.55, 0.5)
+	blue_btn.modulate = Color(0.6, 0.75, 1.0)
+	_team_row.add_child(red_btn)
+	_team_row.add_child(blue_btn)
+	if "--teams" in OS.get_cmdline_user_args():  # test: open straight in team mode
+		_settings()["teams"] = true
+		var ms := _settings()
+		ms["npc_ids"] = ["grinch", "kim"]
+		ms["npc_team"] = {"grinch": 0, "kim": 1}
 	_build_npc_panel(pv)
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -158,12 +172,24 @@ const SHORT := {"santa": "Santa", "grinch": "Grinch", "tungtung": "Tung Tung", "
 	"spiderman": "Spider-Elf", "cena": "Cena", "trump": "Trump", "kim": "Kim", "jensen": "Jensen"}
 var _npc_box: VBoxContainer
 var _npc_buttons: Dictionary = {}
+var _team_row: HBoxContainer
+
+
+func _pick_team(t: int) -> void:
+	if _net.has_method("set_team"):
+		_net.call("set_team", t)
+	_refresh()
+
+
+func _push() -> void:
+	if _net.has_method("push_settings"):
+		_net.call("push_settings")
 
 
 func _settings() -> Dictionary:
 	if "match_settings" in _net:
 		return _net.get("match_settings")
-	return {"npc_ids": [], "npc_random": 4, "carney": true, "match_time": 300, "teams": false}
+	return {"npc_ids": [], "npc_team": {}, "npc_random": 4, "carney": true, "match_time": 300, "teams": false}
 
 
 func _is_host_ui() -> bool:
@@ -188,7 +214,9 @@ func _build_npc_panel(pv: VBoxContainer) -> void:
 		dur.add_item(("%d min" % (times[i] / 60)) if times[i] > 0 else "Endless", i)
 		if times[i] == int(_settings().get("match_time", 300)):
 			dur.select(i)
-	dur.item_selected.connect(func(i: int) -> void: _settings()["match_time"] = times[i])
+	dur.item_selected.connect(func(i: int) -> void:
+		_settings()["match_time"] = times[i]
+		_push())
 	mrow.add_child(dur)
 	mrow.add_child(UiKit.label("Mode", 18))
 	var mode := OptionButton.new()
@@ -196,7 +224,10 @@ func _build_npc_panel(pv: VBoxContainer) -> void:
 	mode.add_item("Free for all", 0)
 	mode.add_item("Teams (no friendly fire)", 1)
 	mode.select(1 if bool(_settings().get("teams", false)) else 0)
-	mode.item_selected.connect(func(i: int) -> void: _settings()["teams"] = i == 1)
+	mode.item_selected.connect(func(i: int) -> void:
+		_settings()["teams"] = i == 1
+		_push()
+		_refresh())
 	mrow.add_child(mode)
 	_npc_box.add_child(UiKit.label("NPC BRAWLERS", 18, Color(1, 1, 1, 0.55)))
 	var flow := HFlowContainer.new()
@@ -208,11 +239,11 @@ func _build_npc_panel(pv: VBoxContainer) -> void:
 		if id == "carney":
 			continue
 		var b := Button.new()
-		b.toggle_mode = true
+		b.toggle_mode = false  # click cycles: off -> on (teams: RED -> BLUE) -> off
 		b.text = str(SHORT.get(id, str(e["name"]).split(" ")[0]))
 		b.focus_mode = Control.FOCUS_NONE  # mouse only: never steals the card browsing focus
 		b.add_theme_font_size_override("font_size", 16)
-		b.toggled.connect(_on_npc_toggled.bind(id))
+		b.pressed.connect(_on_npc_clicked.bind(id))
 		flow.add_child(b)
 		_npc_buttons[id] = b
 	var row := HBoxContainer.new()
@@ -232,21 +263,49 @@ func _build_npc_panel(pv: VBoxContainer) -> void:
 	carney.button_pressed = bool(_settings().get("carney", true))
 	carney.toggled.connect(func(on: bool) -> void: _settings()["carney"] = on)
 	row.add_child(carney)
-	var ids: Array = _settings().get("npc_ids", [])
-	for id: Variant in ids:
-		if _npc_buttons.has(str(id)):
-			(_npc_buttons[str(id)] as Button).set_pressed_no_signal(true)
 	_npc_box.visible = _is_host_ui()
+	_style_npc_buttons()
 
 
-func _on_npc_toggled(on: bool, id: String) -> void:
-	var ids: Array = _settings().get("npc_ids", [])
-	if on and not ids.has(id):
+func _on_npc_clicked(id: String) -> void:
+	var ms := _settings()
+	var ids: Array = ms.get("npc_ids", [])
+	var teams: Dictionary = ms.get("npc_team", {})
+	var teams_on := bool(ms.get("teams", false))
+	if not ids.has(id):
 		ids.append(id)
-	elif not on:
+		teams[id] = 0
+	elif teams_on and int(teams.get(id, 0)) == 0:
+		teams[id] = 1
+	else:
 		ids.erase(id)
-	_settings()["npc_ids"] = ids
+		teams.erase(id)
+	ms["npc_ids"] = ids
+	ms["npc_team"] = teams
+	_push()
 	_refresh()
+
+
+func _style_npc_buttons() -> void:
+	var ms := _settings()
+	var ids: Array = ms.get("npc_ids", [])
+	var teams: Dictionary = ms.get("npc_team", {})
+	var teams_on := bool(ms.get("teams", false))
+	for id: String in _npc_buttons:
+		var b := _npc_buttons[id] as Button
+		var base := str(SHORT.get(id, id))
+		if not ids.has(id):
+			b.text = base
+			b.modulate = Color(1, 1, 1, 0.75)
+		elif not teams_on:
+			b.text = base + " *"
+			b.modulate = Color(1.0, 0.9, 0.5)
+		elif int(teams.get(id, 0)) == 0:
+			b.text = "< " + base
+			b.modulate = Color(1.0, 0.55, 0.5)
+		else:
+			b.text = base + " >"
+			b.modulate = Color(0.6, 0.75, 1.0)
 
 
 func _on_pick(id: String) -> void:
@@ -293,6 +352,10 @@ func _refresh() -> void:
 		if not cid.is_empty():
 			taken[cid] = (str(taken.get(cid, "")) + " " + str(p.get("name", ""))).strip_edges()
 	var npc_ids: Array = _settings().get("npc_ids", [])
+	if _team_row:
+		_team_row.visible = bool(_settings().get("teams", false))
+	if not _npc_buttons.is_empty():
+		_style_npc_buttons()
 	for c: CharacterCard in _cards:
 		c.taken_by = str(taken.get(c.char_id, ""))
 		c.picked = c.char_id == _picked
@@ -312,6 +375,10 @@ func _refresh() -> void:
 		sw.custom_minimum_size = Vector2(10, 30)
 		sw.color = pinfo.get("c1", Color(1, 1, 1, 0.15))
 		row.add_child(sw)
+		if bool(_settings().get("teams", false)):  # which side each player picked
+			var tt := int(p.get("team", -1))
+			row.add_child(UiKit.label("RED" if tt == 0 else ("BLUE" if tt == 1 else "auto"), 20,
+				Color(1, 0.45, 0.4) if tt == 0 else (Color(0.5, 0.65, 1) if tt == 1 else Color(1, 1, 1, 0.5))))
 		var nl := UiKit.label(str(p.get("name", "?")) + ("  (you)" if id == me else ""), 22)
 		nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(nl)

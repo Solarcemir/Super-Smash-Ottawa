@@ -127,9 +127,17 @@ func _think_vehicle(me: Vector3) -> void:
 	if s == null or not s.has_method("free_pad_near") or fighter.vehicle != "" or home != Vector3.INF:
 		_pad_goal = -1
 		return
+	# Only one NPC per team (one in free-for-all) ever rides, and not before the first minute.
+	var claims: Dictionary = s.get("npc_riders")
+	var claim := str(claims.get(fighter.team, ""))
+	if float(s.get("match_elapsed")) < 60.0 or (claim != "" and claim != String(fighter.name)):
+		_pad_goal = -1
+		return
 	if _pad_goal < 0:
 		if randf() < 0.03:
 			_pad_goal = int(s.call("free_pad_near", me, 60.0))
+			if _pad_goal >= 0:
+				claims[fighter.team] = String(fighter.name)
 		return
 	var pads: Array = s.get("pads")
 	if _pad_goal >= pads.size() or str((pads[_pad_goal] as Dictionary)["rider"]) != "":

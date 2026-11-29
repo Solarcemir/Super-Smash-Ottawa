@@ -19,7 +19,7 @@ const SESSION_SCENE := "res://modes/session.tscn"
 const UPNP_DESC := "SuperSmashSanta"
 ## Bump when any @rpc signature changes: peers with a different protocol are refused with a clear message
 ## (otherwise Godot only logs "rpc node checksum failed" and the game desyncs).
-const PROTOCOL := 6
+const PROTOCOL := 7
 const NAME_MAX := 20
 
 var players: Dictionary = {}           ## peer_id -> {"name": String, "character_id": String, "ready": bool}
@@ -31,7 +31,8 @@ var internet_code := ""
 ## Security: OFF by default — hosting opens no port on the router (LAN / VPN play only). --upnp turns it on.
 var use_upnp := false
 ## Host-only match options set in the character select (session reads them when spawning NPCs).
-var match_settings := {"npc_ids": [], "npc_random": 4, "carney": true, "match_time": 300, "teams": false}
+var match_settings := {"npc_ids": [], "npc_team": {}, "npc_random": 4, "carney": true, "match_time": 300, "teams": false}
+var local_team := -1  ## team mode: 0 red (left) / 1 blue (right); -1 = let the host balance
 
 var _port := DEFAULT_PORT
 var _upnp: UPNP
@@ -132,6 +133,44 @@ func set_character(char_id: String) -> void:
 	_push_local_info()
 
 
+## Team mode: pick red (0, left) or blue (1, right). The host validates and syncs it with the player list.
+func set_team(t: int) -> void:
+	local_team = clampi(t, -1, 1)
+	if is_online() and not is_host():
+		_req_team.rpc_id(1, local_team)
+	else:
+		_push_local_info()
+		players_changed.emit()
+
+
+@rpc("any_peer", "reliable")
+func _req_team(t: int) -> void:
+	if not multiplayer.is_server():
+		return
+	var pid := multiplayer.get_remote_sender_id()
+	if players.has(pid) and t >= -1 and t <= 1:
+		(players[pid] as Dictionary)["team"] = t
+		_sync_players.rpc(players)
+		players_changed.emit()
+
+
+## Host: send the match settings (mode, duration, NPC picks) to everyone so their screens show them.
+func push_settings() -> void:
+	if is_host():
+		_rpc_settings.rpc(match_settings)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_settings(ms: Dictionary) -> void:
+	match_settings = ms
+	players_changed.emit()
+
+
+func team_of(peer_id: int) -> int:
+	var p: Dictionary = players.get(peer_id, {})
+	return int(p.get("team", local_team if peer_id == my_peer_id() else -1))
+
+
 func set_ready(ready_state: bool) -> void:
 	local_ready = ready_state
 	_push_local_info()
@@ -191,7 +230,7 @@ var local_loaded := false
 
 
 func _local_info() -> Dictionary:
-	return {"name": local_name, "character_id": local_character, "ready": local_ready, "loaded": local_loaded}
+	return {"name": local_name, "character_id": local_character, "ready": local_ready, "loaded": local_loaded, "team": local_team}
 
 
 func _push_local_info() -> void:
@@ -220,7 +259,8 @@ func _register(n: String, char_id: String, ready_state: bool, protocol: int) -> 
 		char_id = "santa"
 	var is_new := not players.has(pid)
 	var was_loaded := is_loaded(pid)
-	players[pid] = {"name": n, "character_id": char_id, "ready": ready_state, "loaded": was_loaded}
+	var old_team := int((players.get(pid, {}) as Dictionary).get("team", -1))
+	players[pid] = {"name": n, "character_id": char_id, "ready": ready_state, "loaded": was_loaded, "team": old_team}
 	_sync_players.rpc(players)
 	players_changed.emit()
 	if is_new:
